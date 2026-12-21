@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#0f766e"/>
+<circle cx="256" cy="256" r="178" fill="#fff" opacity=".12"/>
+<path d="M256 78c-26 43-77 62-77 116 0 35 29 62 77 62s77-27 77-62c0-54-51-73-77-116Z" fill="#facc15"/>
+<path d="M256 145c-15 26-43 38-43 68 0 20 16 35 43 35s43-15 43-35c0-30-28-42-43-68Z" fill="#fff7cc"/>
+<path d="M135 333c34-39 75-58 121-58s87 19 121 58l-26 91H161l-26-91Z" fill="#facc15"/>
+<path d="M172 353h168l-12 43H184l-12-43Z" fill="#fff"/>
+<text x="256" y="465" font-family="Arial,sans-serif" font-size="42" font-weight="700" text-anchor="middle" fill="#fff">SVL</text>
+</svg>
