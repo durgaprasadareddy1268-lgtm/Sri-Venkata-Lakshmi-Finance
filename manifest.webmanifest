@@ -1,0 +1,20 @@
+{
+  "name": "Sri Venkata Lakshmi Finance",
+  "short_name": "SVL Finance",
+  "description": "Weekly collection and ledger manager",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
