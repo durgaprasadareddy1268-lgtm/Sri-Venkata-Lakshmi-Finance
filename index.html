@@ -1951,22 +1951,40 @@ Total Due: ${formatINR(od.totalWithExtra)}
 
         function getBackupJsonString() {
           return JSON.stringify({
+            backupVersion: 1,
             exportedAt: new Date().toISOString(),
+            lang: state.lang,
             overdueDailyRate: state.overdueDailyRate,
             loans: state.loans,
             openingBalances: state.openingBalances,
             expenses: state.expenses
-          });
+          }, null, 2);
         }
 
         function applyBackupObject(parsed) {
           if (!parsed || !Array.isArray(parsed.loans)) return false;
+          if (parsed.expenses !== undefined && !Array.isArray(parsed.expenses)) return false;
+          if (parsed.openingBalances !== undefined &&
+              (!parsed.openingBalances || typeof parsed.openingBalances !== 'object' || Array.isArray(parsed.openingBalances))) return false;
+
+          // Keep an emergency copy of current data before replacing anything.
+          try {
+            const current = localStorage.getItem(STORAGE_KEY);
+            if (current) localStorage.setItem(STORAGE_KEY + '_pre_restore_backup', current);
+          } catch (error) {
+            console.error('Could not create pre-restore safety copy:', error);
+            showToast('Restore cancelled: could not protect current data. Export a backup first.');
+            return false;
+          }
+
           state.loans = parsed.loans;
-          state.openingBalances = parsed.openingBalances && typeof parsed.openingBalances === 'object' ? parsed.openingBalances : {};
-          state.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
+          state.openingBalances = parsed.openingBalances || {};
+          state.expenses = parsed.expenses || [];
           state.overdueDailyRate = typeof parsed.overdueDailyRate === 'number' ? parsed.overdueDailyRate : 10;
+          if (parsed.lang === 'te' || parsed.lang === 'en') state.lang = parsed.lang;
           document.getElementById('overdue-rate-input').value = state.overdueDailyRate;
-          saveState();
+          if (!saveState()) return false;
+          applyLanguage();
           renderDashboard();
           renderLoansTable();
           renderReports();
@@ -2013,11 +2031,12 @@ Total Due: ${formatINR(od.totalWithExtra)}
           }
           try {
             const parsed = JSON.parse(raw);
+            if (!window.confirm('Restore this backup? Current data will first be saved as an emergency backup on this device.')) return;
             if (applyBackupObject(parsed)) {
               document.getElementById('paste-json-input').value = '';
               showToast('Backup restored from text!');
             } else {
-              showToast('Invalid backup text.');
+              showToast('Invalid backup or restore failed. Current data was protected where possible.');
             }
           } catch (err) {
             showToast('Invalid JSON text.');
@@ -2030,19 +2049,11 @@ Total Due: ${formatINR(od.totalWithExtra)}
           reader.onload = () => {
             try {
               const parsed = JSON.parse(reader.result);
-              if (Array.isArray(parsed.loans)) {
-                state.loans = parsed.loans;
-                state.openingBalances = parsed.openingBalances && typeof parsed.openingBalances === 'object' ? parsed.openingBalances : {};
-                state.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
-                state.overdueDailyRate = typeof parsed.overdueDailyRate === 'number' ? parsed.overdueDailyRate : 10;
-                document.getElementById('overdue-rate-input').value = state.overdueDailyRate;
-                saveState();
-                renderDashboard();
-                renderLoansTable();
-                renderReports();
+              if (!window.confirm('Restore this backup file? Current data will first be saved as an emergency backup on this device.')) return;
+              if (applyBackupObject(parsed)) {
                 showToast('Backup restored!');
               } else {
-                showToast('Invalid JSON format.');
+                showToast('Invalid JSON backup or restore failed.');
               }
             } catch (err) {
               showToast('Could not read JSON file.');
