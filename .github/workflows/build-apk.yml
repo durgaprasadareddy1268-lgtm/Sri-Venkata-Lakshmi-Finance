@@ -42,6 +42,13 @@ jobs:
           npm init -y
           npm install @capacitor/core@7 @capacitor/android@7
           npm install --save-dev @capacitor/cli@7
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.srivenkatalakshmi.finance",
+            "appName": "Sri Venkata Lakshmi",
+            "webDir": "www"
+          }
+          EOF
           npx cap add android
           npx cap sync android
 
