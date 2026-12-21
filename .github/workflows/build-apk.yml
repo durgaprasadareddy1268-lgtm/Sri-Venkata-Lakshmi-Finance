@@ -92,6 +92,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/svl-finance-release.jks
         run: |
           set -euo pipefail
           test -n "$ANDROID_KEYSTORE_BASE64"
@@ -109,11 +110,11 @@ jobs:
           content = gradle_file.read_text()
           if "signingConfigs {" in content:
               raise SystemExit("Signing configuration already exists; refusing to duplicate it.")
-          if not re.search(r"android\\s*\\{", content):
+          if not re.search(r"android\s*\{", content):
               raise SystemExit("Could not find the Android Gradle configuration block.")
           content = re.sub(
-              r"(android\\s*\\{)",
-              r"""\\1
+              r"(android\s*\{)",
+              r"""\1
               signingConfigs {
                   release {
                       storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
@@ -126,19 +127,17 @@ jobs:
               content,
               count=1,
           )
-          pattern = r"(buildTypes\\s*\\{\\s*release\\s*\\{)"
+          pattern = r"(buildTypes\s*\{\s*release\s*\{)"
           if not re.search(pattern, content):
               raise SystemExit("Could not find the release build type in app/build.gradle.")
           content = re.sub(
               pattern,
-              r"\\1\\n            signingConfig signingConfigs.release",
+              r"\1\n            signingConfig signingConfigs.release",
               content,
               count=1,
           )
           gradle_file.write_text(content)
           PY
-        env:
-          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/svl-finance-release.jks
 
       - name: Build signed release APK
         run: |
@@ -159,6 +158,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="apk-build-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" android/app/build/outputs/apk/release/app-release.apk \\
-            --title "Sri Venkata Lakshmi Finance APK" \\
+          gh release create "$TAG" android/app/build/outputs/apk/release/app-release.apk \
+            --title "Sri Venkata Lakshmi Finance APK" \
             --notes "Installable Android release APK, signed with the permanent app key. Built from commit ${GITHUB_SHA}."
