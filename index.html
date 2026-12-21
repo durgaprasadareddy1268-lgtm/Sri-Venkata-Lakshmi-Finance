@@ -827,10 +827,20 @@
         state.loans = JSON.parse(JSON.stringify(DEFAULT_LOANS));
       }
 
+      let lastSavedAt = 0;
+
       function saveState() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({ lang: state.lang, overdueDailyRate: state.overdueDailyRate, loans: state.loans, openingBalances: state.openingBalances, expenses: state.expenses }));
-        } catch (e) {}
+          const payload = JSON.stringify({ lang: state.lang, overdueDailyRate: state.overdueDailyRate, loans: state.loans, openingBalances: state.openingBalances, expenses: state.expenses });
+          localStorage.setItem(STORAGE_KEY, payload);
+          lastSavedAt = Date.now();
+          showToast('Saved Successfully ✓');
+          return true;
+        } catch (e) {
+          console.error('Local Storage save failed:', e);
+          showToast('Save failed. Please export a backup and check device storage.');
+          return false;
+        }
       }
 
       function formatINR(num) {
@@ -878,7 +888,10 @@ Total Due: ${formatINR(od.totalWithExtra)}
 
       function showToast(msg) {
         const el = document.getElementById('toast');
-        el.textContent = msg;
+        const savedRecently = Date.now() - lastSavedAt < 1500;
+        el.textContent = savedRecently && msg !== 'Saved Successfully ✓' && !msg.includes('Saved ✓')
+          ? msg + ' · Saved ✓'
+          : msg;
         el.classList.remove('hidden');
         clearTimeout(el._timer);
         el._timer = setTimeout(() => el.classList.add('hidden'), 2800);
