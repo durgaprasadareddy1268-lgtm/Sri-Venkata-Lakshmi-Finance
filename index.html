@@ -29,6 +29,154 @@
       background-color: rgba(15, 23, 42, 0.55);
       backdrop-filter: blur(2px);
     }
+
+    /* Premium mobile-first finance app theme */
+    :root {
+      color-scheme: light;
+      --svl-navy: #102a43;
+      --svl-teal: #087f8c;
+      --svl-teal-dark: #066873;
+      --svl-gold: #d6a84f;
+      --svl-bg: #f2f6f8;
+      --svl-line: #e2eaf0;
+    }
+    html { background: var(--svl-bg); }
+    body {
+      background: var(--svl-bg) !important;
+      color: #183247;
+      letter-spacing: -0.01em;
+      -webkit-tap-highlight-color: transparent;
+    }
+    header.sticky {
+      background: linear-gradient(115deg, #102a43 0%, #163e59 62%, #087f8c 130%) !important;
+      border-color: rgba(255,255,255,.12) !important;
+      box-shadow: 0 8px 24px rgba(16,42,67,.13);
+    }
+    header #app-title { color: #fff !important; letter-spacing: -.025em; }
+    header #app-subtitle { color: #c8d8e4 !important; }
+    header .w-10.h-10 {
+      background: linear-gradient(145deg, #0c9aa2, #08717b) !important;
+      border: 1px solid rgba(255,255,255,.24);
+      box-shadow: 0 5px 14px rgba(0,0,0,.18);
+    }
+    #lang-toggle-btn {
+      color: #e8f2f6 !important;
+      background: rgba(255,255,255,.10) !important;
+      border-color: rgba(255,255,255,.24) !important;
+    }
+    #lang-toggle-btn:hover { background: rgba(255,255,255,.18) !important; }
+    #open-new-loan-btn {
+      background: linear-gradient(135deg, #e0b65d, #c89536) !important;
+      color: #172f43 !important;
+      border: 0;
+      box-shadow: 0 5px 14px rgba(0,0,0,.16);
+      font-weight: 800;
+    }
+    header .border-t { border-color: rgba(255,255,255,.13) !important; }
+    header .nav-tab { color: #d8e5ec !important; }
+    header .nav-tab:hover { background: rgba(255,255,255,.10) !important; }
+    header .nav-tab.tab-active {
+      color: #fff !important;
+      background: rgba(255,255,255,.17) !important;
+      box-shadow: inset 0 -2px 0 var(--svl-gold);
+    }
+    main { padding-top: 1.35rem !important; }
+    main section > .bg-white,
+    main section .bg-white.rounded-2xl {
+      border-color: var(--svl-line) !important;
+      border-radius: 1.15rem !important;
+      box-shadow: 0 5px 18px rgba(25,55,75,.055) !important;
+    }
+    #view-dashboard > .grid:first-child button {
+      min-height: 58px;
+      border-radius: 15px !important;
+      box-shadow: 0 5px 13px rgba(16,42,67,.12);
+      letter-spacing: -.01em;
+    }
+    #view-dashboard > .grid:first-child button:first-child {
+      background: linear-gradient(135deg,#119b78,#087b67) !important;
+    }
+    #view-dashboard > .grid:first-child button:nth-child(2) {
+      background: linear-gradient(135deg,#138da0,#086b83) !important;
+    }
+    #view-dashboard > .grid:first-child button:nth-child(3) {
+      background: linear-gradient(135deg,#e06c65,#bd454c) !important;
+    }
+    #view-dashboard .grid > .bg-white.rounded-2xl {
+      position: relative;
+      overflow: hidden;
+      border-top: 3px solid #0b8790 !important;
+    }
+    #view-dashboard .grid > .bg-white.rounded-2xl:nth-child(2) { border-top-color: #16a477 !important; }
+    #view-dashboard .grid > .bg-white.rounded-2xl:nth-child(3) { border-top-color: #6475c7 !important; }
+    #view-dashboard .grid > .bg-white.rounded-2xl:nth-child(4) { border-top-color: #d5a13c !important; }
+    h2, h3, h4 { letter-spacing: -.02em; }
+    button, input, select, textarea { font: inherit; }
+    button { transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease; }
+    button:active { transform: translateY(1px) scale(.985); }
+    input, select, textarea {
+      border-color: #d8e3ea !important;
+      border-radius: 11px !important;
+      background-color: #fff;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none !important;
+      border-color: #0b8790 !important;
+      box-shadow: 0 0 0 3px rgba(11,135,144,.13) !important;
+    }
+    table thead { background: #edf4f7 !important; }
+    table th { color: #456176 !important; font-weight: 800 !important; }
+    table tbody tr:hover { background: #f5fafb; }
+    .modal-backdrop { background: rgba(8,25,40,.66) !important; backdrop-filter: blur(5px); }
+    [id$="-modal"] > div:not(.modal-backdrop) {
+      border: 1px solid #e1eaf0;
+      box-shadow: 0 24px 70px rgba(4,25,42,.24) !important;
+    }
+    #toast {
+      background: #12334b !important;
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 10px 30px rgba(7,30,48,.22) !important;
+    }
+    @media (max-width: 767px) {
+      header .max-w-7xl.h-16 { height: 68px !important; }
+      header #app-title { font-size: 13px !important; }
+      header #app-subtitle { font-size: 10px !important; }
+      header .w-10.h-10 { width: 38px !important; height: 38px !important; border-radius: 12px !important; }
+      #open-new-loan-btn { padding: 9px 11px !important; font-size: 12px !important; }
+      #lang-toggle-btn { padding: 8px 9px !important; font-size: 11px !important; }
+      main { padding: 15px 13px 92px !important; }
+      #view-dashboard > .grid:first-child { gap: 8px !important; }
+      #view-dashboard > .grid:first-child button { padding: 11px 5px !important; font-size: 11px !important; }
+      #view-dashboard .grid > .bg-white.rounded-2xl { padding: 15px !important; }
+      #view-dashboard .grid > .bg-white.rounded-2xl p[id^="kpi-"] { font-size: 22px !important; }
+      nav[aria-label="Mobile Navigation"] {
+        height: 70px !important;
+        padding-bottom: env(safe-area-inset-bottom);
+        background: rgba(255,255,255,.97) !important;
+        border-top: 1px solid #dce7ed !important;
+        box-shadow: 0 -7px 24px rgba(16,42,67,.09) !important;
+        backdrop-filter: blur(14px);
+      }
+      .mobile-nav-tab { color: #7890a1 !important; gap: 4px !important; }
+      .mobile-nav-tab.text-teal-700, .mobile-nav-tab.tab-active {
+        color: #087f8c !important;
+        font-weight: 800 !important;
+      }
+      .mobile-nav-tab.text-teal-700 svg, .mobile-nav-tab.tab-active svg { stroke-width: 2.5; }
+      #toast {
+        left: 12px !important;
+        right: 12px !important;
+        bottom: 80px !important;
+        text-align: center;
+      }
+      #view-loans .overflow-x-auto { border-radius: 12px; }
+      #view-dayend .grid { gap: 9px !important; }
+    }
+    @media (min-width: 768px) {
+      main { padding-top: 26px !important; }
+      #view-dashboard > .grid:first-child { max-width: 680px; }
+    }
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
