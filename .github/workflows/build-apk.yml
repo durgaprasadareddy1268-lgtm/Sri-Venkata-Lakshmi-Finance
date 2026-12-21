@@ -52,6 +52,40 @@ jobs:
           npx cap add android
           npx cap sync android
 
+          # Hide the Android status bar (time, battery, network icons) while the app is open.
+          MAIN_ACTIVITY="android/app/src/main/java/com/srivenkatalakshmi/finance/MainActivity.java"
+          mkdir -p "$(dirname "$MAIN_ACTIVITY")"
+          cat > "$MAIN_ACTIVITY" <<'EOF'
+          package com.srivenkatalakshmi.finance;
+
+          import android.os.Bundle;
+          import android.view.View;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              private void hideStatusBar() {
+                  getWindow().getDecorView().setSystemUiVisibility(
+                      View.SYSTEM_UI_FLAG_FULLSCREEN
+                          | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                          | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                          | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                  );
+              }
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  hideStatusBar();
+              }
+
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) hideStatusBar();
+              }
+          }
+          EOF
+
       - name: Build installable debug APK
         run: |
           cd android
