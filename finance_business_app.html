@@ -1,0 +1,2065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weekly Finance Collection &amp; Ledger Manager</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Telugu', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #0f766e;
+      color: #ffffff;
+    }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="indian-rupee" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="app-title" class="text-base sm:text-lg font-bold text-slate-900 truncate">Weekly Finance Manager</h1>
+          <p id="app-subtitle" class="text-xs text-slate-500 truncate">12-Week &amp; 21-Week Collection Ledger</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="lang-toggle-btn" type="button" class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+          తెలుగు
+        </button>
+        <button id="open-new-loan-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span id="btn-new-loan-label">New Entry</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Navigation Tabs -->
+    <div class="hidden md:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-100">
+      <nav class="flex items-center gap-1 py-2" aria-label="Main Navigation">
+        <button type="button" data-tab="dashboard" class="nav-tab tab-active px-3.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition flex items-center gap-2">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span data-i18n="tabDashboard">Dashboard</span>
+        </button>
+        <button type="button" data-tab="loans" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-2">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span data-i18n="tabLoans">Weekly Register</span>
+        </button>
+        <button type="button" data-tab="dayend" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-2">
+          <i data-lucide="calendar-check" class="w-4 h-4"></i>
+          <span data-i18n="tabDayEnd">Day-End Collection</span>
+        </button>
+        <button type="button" data-tab="reports" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-2">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span data-i18n="tabReports">Backup &amp; CSV</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-8">
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-5">
+      <!-- 1-Tap Quick Actions -->
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <button id="home-quick-collect" type="button" class="flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 p-3.5 sm:p-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white font-semibold shadow-sm transition">
+          <i data-lucide="indian-rupee" class="w-5 h-5"></i>
+          <span class="text-xs sm:text-sm">Collect ₹</span>
+        </button>
+        <button id="home-quick-entry" type="button" class="flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 p-3.5 sm:p-4 rounded-2xl bg-teal-700 hover:bg-teal-800 active:scale-[0.98] text-white font-semibold shadow-sm transition">
+          <i data-lucide="user-plus" class="w-5 h-5"></i>
+          <span class="text-xs sm:text-sm">New Entry</span>
+        </button>
+        <button id="home-quick-expense" type="button" class="flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 p-3.5 sm:p-4 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-semibold shadow-sm transition">
+          <i data-lucide="receipt" class="w-5 h-5"></i>
+          <span class="text-xs sm:text-sm">Add Expense</span>
+        </button>
+      </div>
+
+      <!-- 4 Key KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span data-i18n="kpiHandGiven" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Given to Customers (Hand)</span>
+            <span class="p-2 rounded-lg bg-teal-50 text-teal-700"><i data-lucide="hand-coins" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-hand-given" class="mt-3 text-2xl font-bold text-slate-900">₹0</p>
+          <p id="kpi-loans-count" class="mt-1 text-xs text-slate-500">0 active accounts</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span data-i18n="kpiDayEnd" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Day-End Collection</span>
+            <span class="p-2 rounded-lg bg-emerald-50 text-emerald-700"><i data-lucide="calendar-check-2" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-dayend" class="mt-3 text-2xl font-bold text-emerald-700">₹0</p>
+          <p id="kpi-dayend-sub" class="mt-1 text-xs text-slate-500">0 entries today</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span data-i18n="kpiInterest" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Interest (Profit)</span>
+            <span class="p-2 rounded-lg bg-indigo-50 text-indigo-700"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-interest" class="mt-3 text-2xl font-bold text-indigo-700">₹0</p>
+          <p id="kpi-interest-sub" class="mt-1 text-xs text-slate-500">₹0 realized so far</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span data-i18n="kpiPending" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pending Balance</span>
+            <span class="p-2 rounded-lg bg-amber-50 text-amber-700"><i data-lucide="clock" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-pending" class="mt-3 text-2xl font-bold text-amber-700">₹0</p>
+          <p id="kpi-total-collected-sub" class="mt-1 text-xs text-slate-500">₹0 total collected</p>
+        </div>
+      </div>
+
+      <!-- Chart + Quick Today's Collection -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 data-i18n="chartTitle" class="text-base font-bold text-slate-900">12-Week vs 21-Week Finance Summary</h2>
+              <p data-i18n="chartSub" class="text-xs text-slate-500">Hand Given, Collected &amp; Interest Earned</p>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="portfolioChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <h2 data-i18n="recentTitle" class="text-base font-bold text-slate-900">Today's Collections</h2>
+            <button id="quick-collect-btn" type="button" class="text-xs font-semibold text-teal-700 hover:text-teal-800">+ Collect ₹</button>
+          </div>
+          <div id="recent-collections-list" class="space-y-3 flex-1 overflow-y-auto max-h-72 pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Active Weekly Follow-ups -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 data-i18n="dueListTitle" class="text-base font-bold text-slate-900">Active Weekly Accounts</h2>
+            <p data-i18n="dueListSub" class="text-xs text-slate-500">Tap Collect 1 Week for quick entry</p>
+          </div>
+          <button id="view-all-loans-btn" type="button" class="text-xs font-semibold text-teal-700 hover:underline">Open Full Register &rarr;</button>
+        </div>
+        <div id="priority-due-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WEEKLY REGISTER -->
+    <section id="view-loans" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="loan-search-input" type="text" placeholder="Search by S.No, Customer Name, or Phone..." class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="loan-day-filter" class="px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <option value="all">All Days</option>
+            <option value="Sunday">Sunday</option>
+            <option value="Monday">Monday</option>
+            <option value="Tuesday">Tuesday</option>
+            <option value="Wednesday">Wednesday</option>
+            <option value="Thursday">Thursday</option>
+            <option value="Friday">Friday</option>
+            <option value="Saturday">Saturday</option>
+          </select>
+          <select id="loan-plan-filter" class="px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <option value="all">All Weeks</option>
+            <option value="12w">12 Weeks</option>
+            <option value="21w">21 Weeks</option>
+          </select>
+          <select id="loan-status-filter" class="px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="overdue">Overdue Only</option>
+            <option value="closed">Closed</option>
+          </select>
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50/70">
+            <label for="overdue-rate-input" class="text-xs font-semibold text-rose-800 whitespace-nowrap">Overdue ₹/day:</label>
+            <input id="overdue-rate-input" type="number" min="0" step="5" value="10" class="w-16 px-2 py-1 text-xs font-bold text-rose-900 bg-white rounded-lg border border-rose-300 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Cards View -->
+      <div id="loans-mobile-cards" class="md:hidden space-y-3"></div>
+
+      <!-- Desktop Table View -->
+      <div class="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <th class="py-3.5 px-4">S.No</th>
+                <th class="py-3.5 px-4">Customer &amp; Phone</th>
+                <th class="py-3.5 px-4">Entry / Last Due</th>
+                <th class="py-3.5 px-4">Hand Given</th>
+                <th class="py-3.5 px-4">Weekly &amp; Plan</th>
+                <th class="py-3.5 px-4">Paid / Total</th>
+                <th class="py-3.5 px-4">Our Interest</th>
+                <th class="py-3.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="loans-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="loans-empty-state" class="hidden bg-white rounded-2xl border border-slate-200 py-12 text-center text-slate-500 text-sm">
+        No matching customer entries found.
+      </div>
+    </section>
+
+    <!-- TAB 3: DAY-END COLLECTION -->
+    <section id="view-dayend" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Day-End Collection Sheet</h2>
+          <p id="de-weekday-subtitle" class="text-xs text-slate-500">Check Paid vs Unpaid customers &amp; total collection</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <input id="dayend-date-picker" type="date" class="px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          <button id="dayend-collect-btn" type="button" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition">+ Collect ₹</button>
+        </div>
+      </div>
+
+      <!-- Day-End Cash Settlement (Opening + Collected - Given - Expenses = Remaining) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Day-End Cash Settlement (రోజువారీ లెక్క)</h3>
+            <p class="text-xs text-slate-500">Opening Balance + Collections − Payments Given − Expenses = Remaining Cash</p>
+          </div>
+          <button id="open-expense-btn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">+ Add Expense (ఖర్చు)</button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <label for="de-opening-input" class="block text-[11px] font-semibold uppercase text-slate-500">Opening (నిల్వ) ₹</label>
+            <input id="de-opening-input" type="number" min="0" step="100" value="0" class="mt-1.5 w-full px-2.5 py-1.5 text-base font-bold text-slate-900 bg-white rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+            <span class="text-[11px] font-semibold uppercase text-emerald-700">+ Collected (వసూలు)</span>
+            <p id="de-total" class="mt-2 text-xl font-bold text-emerald-700">₹0</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Cash: <span id="de-cash">₹0</span> • UPI: <span id="de-upi">₹0</span></p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+            <span class="text-[11px] font-semibold uppercase text-amber-800">− Given (ఇచ్చినవి)</span>
+            <p id="de-given" class="mt-2 text-xl font-bold text-amber-700">₹0</p>
+            <p id="de-given-count" class="text-[11px] text-slate-500 mt-0.5">0 new loans</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
+            <span class="text-[11px] font-semibold uppercase text-rose-700">− Expenses (ఖర్చులు)</span>
+            <p id="de-expenses-total" class="mt-2 text-xl font-bold text-rose-600">₹0</p>
+            <p id="de-expenses-count" class="text-[11px] text-slate-500 mt-0.5">0 items</p>
+          </div>
+          <div class="col-span-2 sm:col-span-1 p-3.5 rounded-xl bg-slate-900 text-white">
+            <span class="text-[11px] font-semibold uppercase text-teal-300">= Remaining (మిగతా)</span>
+            <p id="de-closing" class="mt-2 text-xl font-bold text-white">₹0</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Day-end balance</p>
+          </div>
+        </div>
+
+        <div id="de-expenses-list-wrap" class="hidden pt-2 border-t border-slate-100">
+          <p class="text-xs font-semibold text-slate-600 mb-2">Expenses on this date (ఈరోజు ఖర్చులు):</p>
+          <div id="de-expenses-list" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Paid vs Unpaid Filter Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button type="button" id="de-tab-paid" class="de-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-emerald-700 text-white transition">
+            Paid (<span id="de-paid-count">0</span>)
+          </button>
+          <button type="button" id="de-tab-unpaid" class="de-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            Unpaid (<span id="de-unpaid-count">0</span>)
+          </button>
+        </div>
+        <div class="relative flex-1 sm:max-w-xs">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="de-search-input" type="text" placeholder="Search S.No, Name, Phone..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead id="dayend-table-head">
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                <th class="py-3 px-4">S.No</th>
+                <th class="py-3 px-4">Customer</th>
+                <th class="py-3 px-4">Mode</th>
+                <th class="py-3 px-4">Note</th>
+                <th class="py-3 px-4 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="dayend-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="dayend-empty" class="hidden py-10 text-center text-sm text-slate-500">No records found for this filter.</div>
+      </div>
+    </section>
+
+    <!-- TAB 4: REPORTS & BACKUP -->
+    <section id="view-reports" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="p-2.5 rounded-xl bg-teal-50 text-teal-700"><i data-lucide="download" class="w-5 h-5"></i></div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Export Register</h3>
+              <p class="text-xs text-slate-500">Download full weekly register as CSV or JSON backup</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2.5 pt-2">
+            <button id="export-csv-btn" type="button" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium transition">Export CSV</button>
+            <button id="export-json-btn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium transition">Download JSON Backup</button>
+            <button id="copy-json-btn" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition">Copy Backup Text</button>
+          </div>
+          <p class="text-[11px] text-slate-500">APK lo download avvakapothe <strong>Copy Backup Text</strong> click chesi WhatsApp leda Google Keep lo paste chesukondi.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="p-2.5 rounded-xl bg-amber-50 text-amber-700"><i data-lucide="upload" class="w-5 h-5"></i></div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Restore or Reset</h3>
+              <p class="text-xs text-slate-500">Import a JSON backup file or paste backup text</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <label class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium cursor-pointer transition">
+              <span>Import JSON</span>
+              <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="reset-sample-btn" type="button" class="px-4 py-2.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-sm font-medium transition">Reset Sample Data</button>
+          </div>
+          <div class="pt-2 border-t border-slate-100 space-y-2">
+            <textarea id="paste-json-input" rows="2" placeholder="Paste copied backup text here..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600"></textarea>
+            <button id="restore-text-btn" type="button" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">Restore from Pasted Text</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <h3 class="text-base font-bold text-slate-900 mb-4">Overall Finance Totals</h3>
+        <div id="overall-totals-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: NEW ENTRY -->
+  <div id="new-loan-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="nl-modal-title" class="text-lg font-bold text-slate-900">New Customer Entry</h3>
+        <button type="button" class="close-modal p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" data-modal="new-loan-modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="new-loan-form" class="space-y-3.5">
+        <input id="nl-edit-id" type="hidden" value="" />
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Serial No *</label>
+            <input id="nl-sno" type="number" min="1" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Name *</label>
+            <input id="nl-name" type="text" required placeholder="e.g. Ramesh Babu" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number *</label>
+            <input id="nl-phone" type="tel" required placeholder="98480 12345" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Weeks *</label>
+            <select id="nl-plan" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <option value="12w">12 Weeks</option>
+              <option value="21w">21 Weeks</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Entry Date *</label>
+            <input id="nl-entry-date" type="date" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Last Due Date *</label>
+            <input id="nl-due-date" type="date" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Collection Day *</label>
+          <input id="nl-day" type="hidden" value="Monday" />
+          <div id="nl-day-buttons" class="grid grid-cols-7 gap-1.5">
+            <button type="button" data-day="Sunday" class="day-pick-btn py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Sun</button>
+            <button type="button" data-day="Monday" class="day-pick-btn py-2 rounded-lg text-xs font-semibold border border-teal-700 bg-teal-700 text-white transition">Mon</button>
+            <button type="button" data-day="Tuesday" class="day-pick-btn py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Tue</button>
+            <button type="button" data-day="Wednesday" class="day-pick-btn py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Wed</button>
+            <button type="button" data-day="Thursday" class="day-pick-btn py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Thu</button>
+            <button type="button" data-day="Friday" class="day-pick-btn py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Fri</button>
+            <button type="button" data-day="Saturday" class="day-pick-btn py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">Sat</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Loan Amt (₹)</label>
+            <input id="nl-face" type="number" min="500" step="500" value="1000" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Hand Given (₹)</label>
+            <input id="nl-hand" type="number" min="100" required value="980" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Weekly (₹)</label>
+            <input id="nl-weekly" type="number" min="10" required value="100" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Weeks</label>
+            <input id="nl-weeks" type="number" min="1" required value="12" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+        </div>
+
+        <div class="bg-teal-50 border border-teal-200 rounded-xl p-3 flex items-center justify-between text-xs">
+          <div>
+            <span class="text-slate-600">Total Payable:</span>
+            <strong id="nl-preview-total" class="text-slate-900 ml-1">₹1,200</strong>
+          </div>
+          <div>
+            <span class="text-slate-600">Our Interest:</span>
+            <strong id="nl-preview-interest" class="text-teal-800 ml-1">₹220</strong>
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" class="close-modal px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50" data-modal="new-loan-modal">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RECORD PAYMENT -->
+  <div id="payment-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="pay-modal-title" class="text-lg font-bold text-slate-900">Record Weekly Collection</h3>
+        <button type="button" class="close-modal p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" data-modal="payment-modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="payment-form" class="space-y-3.5">
+        <input id="pay-edit-id" type="hidden" value="" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Select Customer *</label>
+          <select id="pay-loan-id" required class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"></select>
+        </div>
+        <div id="pay-balance-hint" class="text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-lg"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (₹) *</label>
+            <input id="pay-amount" type="number" min="1" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Mode</label>
+            <select id="pay-mode" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600">
+              <option value="Cash">Cash</option>
+              <option value="UPI / PhonePe">UPI / PhonePe</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Collection Date *</label>
+          <input id="pay-date" type="date" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Note (Optional)</label>
+          <input id="pay-note" type="text" placeholder="e.g. Week 5" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" class="close-modal px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50" data-modal="payment-modal">Cancel</button>
+          <button id="pay-submit-btn" type="submit" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold">Save ₹</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CUSTOMER DETAILS -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="det-name" class="text-lg font-bold text-slate-900">Customer</h3>
+          <p id="det-meta" class="text-xs text-slate-500"></p>
+        </div>
+        <button type="button" class="close-modal p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" data-modal="detail-modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="det-summary" class="grid grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl text-center"></div>
+      <div>
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Weekly Progress</h4>
+        <div id="det-weeks-grid" class="grid grid-cols-6 sm:grid-cols-7 gap-1.5"></div>
+      </div>
+      <div>
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Collection History</h4>
+        <div id="det-history" class="space-y-2 max-h-44 overflow-y-auto"></div>
+      </div>
+      <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
+        <div class="flex items-center gap-1.5">
+          <button id="det-delete-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">Delete Entry</button>
+          <button id="det-edit-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Edit</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <a id="det-call-link" href="tel:" class="px-3 py-2 rounded-xl text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 transition">Call</a>
+          <a id="det-wa-link" href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition">WhatsApp</a>
+          <button id="det-collect-btn" type="button" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition">+ Collect Payment</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD EXPENSE -->
+  <div id="expense-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Add Expense (ఖర్చు Entry)</h3>
+        <button type="button" class="close-modal p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" data-modal="expense-modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="expense-form" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Expense Reason / Note *</label>
+          <input id="exp-title" type="text" required placeholder="e.g. Petrol, Tea/Tiffin, Staff" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Amount (₹) *</label>
+            <input id="exp-amount" type="number" min="1" required placeholder="200" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Date *</label>
+            <input id="exp-date" type="date" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" class="close-modal px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50" data-modal="expense-modal">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900">Confirm Action</h3>
+      <p id="confirm-msg" class="text-sm text-slate-600">Are you sure?</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" class="close-modal px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50" data-modal="confirm-modal">Cancel</button>
+        <button id="confirm-yes-btn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-4 h-16 shadow-lg" aria-label="Mobile Navigation">
+    <button type="button" data-tab="dashboard" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-teal-700 font-semibold">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span class="text-[11px]">Home</span>
+    </button>
+    <button type="button" data-tab="loans" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
+      <i data-lucide="users" class="w-5 h-5"></i>
+      <span class="text-[11px]">Register</span>
+    </button>
+    <button type="button" data-tab="dayend" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
+      <i data-lucide="calendar-check" class="w-5 h-5"></i>
+      <span class="text-[11px]">Day-End</span>
+    </button>
+    <button type="button" data-tab="reports" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
+      <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+      <span class="text-[11px]">Backup</span>
+    </button>
+  </nav>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'weekly_finance_app_v2';
+
+      const I18N = {
+        en: {
+          title: 'Weekly Finance Manager',
+          subtitle: '12-Week & 21-Week Collection Ledger',
+          newLoan: 'New Entry',
+          tabDashboard: 'Dashboard',
+          tabLoans: 'Weekly Register',
+          tabDayEnd: 'Day-End Collection',
+          tabReports: 'Backup & CSV',
+          kpiHandGiven: 'Given to Customers (Hand)',
+          kpiDayEnd: 'Day-End Collection',
+          kpiInterest: 'Total Interest (Profit)',
+          kpiPending: 'Pending Balance',
+          chartTitle: '12-Week vs 21-Week Finance Summary',
+          chartSub: 'Hand Given, Collected & Interest Earned',
+          recentTitle: "Today's Collections",
+          dueListTitle: 'Active Weekly Accounts',
+          dueListSub: 'Tap Collect 1 Week for quick entry',
+          langBtn: 'తెలుగు'
+        },
+        te: {
+          title: 'వీక్లీ ఫైనాన్స్ మేనేజర్',
+          subtitle: '12 వారాలు & 21 వారాల కలెక్షన్ ఖాతా',
+          newLoan: 'కొత్త ఎంట్రీ',
+          tabDashboard: 'డాష్‌బోర్డ్',
+          tabLoans: 'వీక్లీ రిజిస్టర్',
+          tabDayEnd: 'రోజు వారీ కలెక్షన్',
+          tabReports: 'బ్యాకప్ & CSV',
+          kpiHandGiven: 'కస్టమర్లకు ఇచ్చిన మొత్తం',
+          kpiDayEnd: 'ఈరోజు కలెక్షన్ (Day-End)',
+          kpiInterest: 'మనకు వచ్చే వడ్డీ (లాభం)',
+          kpiPending: 'రావాల్సిన బాకీ',
+          chartTitle: '12 వారాలు vs 21 వారాల వివరాలు',
+          chartSub: 'ఇచ్చిన మొత్తం, వసూలు మరియు వడ్డీ',
+          recentTitle: 'ఈరోజు వసూళ్లు',
+          dueListTitle: 'యాక్టివ్ వీక్లీ ఖాతాలు',
+          dueListSub: 'వెంటనే కలెక్ట్ చేయడానికి బటన్ నొక్కండి',
+          langBtn: 'English'
+        }
+      };
+
+      function todayISO() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function addWeeks(dateStr, weeks) {
+        const d = new Date(dateStr || todayISO());
+        d.setDate(d.getDate() + weeks * 7);
+        return d.toISOString().slice(0, 10);
+      }
+
+      const TODAY = todayISO();
+
+      const DEFAULT_LOANS = [
+        {
+          id: 'W-1',
+          sno: 1,
+          name: 'Srinivas Rao',
+          phone: '98481 22334',
+          plan: '12w',
+          collectionDay: 'Monday',
+          entryDate: '2026-10-12',
+          dueDate: '2027-01-04',
+          faceAmount: 5000,
+          handGiven: 4900,
+          weeklyAmount: 500,
+          totalWeeks: 12,
+          totalPayable: 6000,
+          interestAmount: 1100,
+          paid: 4500,
+          status: 'active',
+          payments: [
+            { id: 'P-1', amount: 4000, mode: 'Cash', date: '2026-12-07', note: 'Weeks 1-8' },
+            { id: 'P-2', amount: 500, mode: 'UPI / PhonePe', date: TODAY, note: 'Week 9' }
+          ]
+        },
+        {
+          id: 'W-2',
+          sno: 2,
+          name: 'Lakshmi Narayana',
+          phone: '99890 44556',
+          plan: '21w',
+          collectionDay: 'Monday',
+          entryDate: '2026-09-21',
+          dueDate: '2027-02-15',
+          faceAmount: 10000,
+          handGiven: 9800,
+          weeklyAmount: 600,
+          totalWeeks: 21,
+          totalPayable: 12600,
+          interestAmount: 2800,
+          paid: 6600,
+          status: 'active',
+          payments: [
+            { id: 'P-3', amount: 6000, mode: 'Cash', date: '2026-12-07', note: 'Weeks 1-10' },
+            { id: 'P-4', amount: 600, mode: 'Cash', date: TODAY, note: 'Week 11' }
+          ]
+        },
+        {
+          id: 'W-3',
+          sno: 3,
+          name: 'Ramesh Kirana',
+          phone: '94401 77889',
+          plan: '12w',
+          collectionDay: 'Wednesday',
+          entryDate: '2026-11-16',
+          dueDate: '2027-02-08',
+          faceAmount: 1000,
+          handGiven: 980,
+          weeklyAmount: 100,
+          totalWeeks: 12,
+          totalPayable: 1200,
+          interestAmount: 220,
+          paid: 400,
+          status: 'active',
+          payments: [
+            { id: 'P-5', amount: 300, mode: 'Cash', date: '2026-12-07', note: 'Weeks 1-3' },
+            { id: 'P-6', amount: 100, mode: 'UPI / PhonePe', date: TODAY, note: 'Week 4' }
+          ]
+        },
+        {
+          id: 'W-4',
+          sno: 4,
+          name: 'Subba Rao',
+          phone: '97012 33445',
+          plan: '21w',
+          collectionDay: 'Friday',
+          entryDate: '2026-11-02',
+          dueDate: '2027-03-29',
+          faceAmount: 1000,
+          handGiven: 980,
+          weeklyAmount: 60,
+          totalWeeks: 21,
+          totalPayable: 1260,
+          interestAmount: 280,
+          paid: 360,
+          status: 'active',
+          payments: [
+            { id: 'P-7', amount: 360, mode: 'Cash', date: '2026-12-07', note: 'Weeks 1-6' }
+          ]
+        },
+        {
+          id: 'W-5',
+          sno: 5,
+          name: 'Koteswari Devi',
+          phone: '91775 66778',
+          plan: '12w',
+          collectionDay: 'Sunday',
+          entryDate: '2026-09-07',
+          dueDate: '2026-11-30',
+          faceAmount: 2000,
+          handGiven: 1960,
+          weeklyAmount: 200,
+          totalWeeks: 12,
+          totalPayable: 2400,
+          interestAmount: 440,
+          paid: 2400,
+          status: 'closed',
+          payments: [
+            { id: 'P-8', amount: 2400, mode: 'Cash', date: '2026-11-30', note: 'All 12 weeks paid' }
+          ]
+        }
+      ];
+
+      let state = {
+        lang: 'en',
+        activeTab: 'dashboard',
+        dayEndFilter: 'paid',
+        overdueDailyRate: 10,
+        loans: [],
+        openingBalances: {},
+        expenses: [],
+        selectedLoanId: null,
+        pendingConfirm: null
+      };
+
+      let portfolioChartInstance = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.loans)) {
+              state.loans = parsed.loans;
+              state.openingBalances = parsed.openingBalances && typeof parsed.openingBalances === 'object' ? parsed.openingBalances : {};
+              state.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
+              state.overdueDailyRate = typeof parsed.overdueDailyRate === 'number' ? parsed.overdueDailyRate : 10;
+              state.lang = parsed.lang === 'te' ? 'te' : 'en';
+              return;
+            }
+          }
+        } catch (e) {}
+        state.loans = JSON.parse(JSON.stringify(DEFAULT_LOANS));
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ lang: state.lang, overdueDailyRate: state.overdueDailyRate, loans: state.loans, openingBalances: state.openingBalances, expenses: state.expenses }));
+        } catch (e) {}
+      }
+
+      function formatINR(num) {
+        const val = Number(num) || 0;
+        return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function cleanDigits(phone) {
+        return String(phone || '').replace(/[^0-9]/g, '');
+      }
+
+      function buildCallHref(phone) {
+        const d = cleanDigits(phone);
+        return d ? `tel:${d}` : '#';
+      }
+
+      function buildWhatsAppUrl(loan) {
+        const d = cleanDigits(loan.phone);
+        const waNum = d.length === 10 ? '91' + d : d;
+        const bal = Math.max(0, (Number(loan.totalPayable) || 0) - (Number(loan.paid) || 0));
+        const od = getOverdueInfo(loan);
+        let msg = `Namaste ${loan.name}, Mee Weekly Finance Update (#${loan.sno}):
+`;
+        msg += `Paid: ${formatINR(loan.paid)} / ${formatINR(loan.totalPayable)}
+`;
+        msg += `Pending Balance: ${formatINR(bal)}
+`;
+        if (od.isOverdue && od.extraInterest > 0) {
+          msg += `Overdue (${od.days} days): +${formatINR(od.extraInterest)} extra
+Total Due: ${formatINR(od.totalWithExtra)}
+`;
+        }
+        msg += `Last Due Date: ${loan.dueDate}`;
+        return `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add('hidden'), 2800);
+      }
+
+      function applyLanguage() {
+        const dict = I18N[state.lang];
+        document.getElementById('app-title').textContent = dict.title;
+        document.getElementById('app-subtitle').textContent = dict.subtitle;
+        document.getElementById('btn-new-loan-label').textContent = dict.newLoan;
+        document.getElementById('lang-toggle-btn').textContent = dict.langBtn;
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key]) el.textContent = dict[key];
+        });
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        ['dashboard', 'loans', 'dayend', 'reports'].forEach((t) => {
+          document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const active = btn.getAttribute('data-tab') === tab;
+          btn.classList.toggle('tab-active', active);
+          btn.classList.toggle('text-slate-600', !active);
+          btn.classList.toggle('hover:bg-slate-100', !active);
+        });
+        document.querySelectorAll('.mobile-nav-tab').forEach((btn) => {
+          const active = btn.getAttribute('data-tab') === tab;
+          btn.classList.toggle('text-teal-700', active);
+          btn.classList.toggle('font-semibold', active);
+          btn.classList.toggle('text-slate-500', !active);
+          btn.classList.toggle('font-medium', !active);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (tab === 'dashboard') renderDashboard();
+        if (tab === 'loans') renderLoansTable();
+        if (tab === 'dayend') renderDayEnd();
+        if (tab === 'reports') renderReports();
+      }
+
+      function getWeekdayName(dateStr) {
+        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const parts = (dateStr || todayISO()).split('-');
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        return days[d.getDay()];
+      }
+
+      function getOverdueInfo(loan) {
+        const bal = Math.max(0, (Number(loan.totalPayable) || 0) - (Number(loan.paid) || 0));
+        if (loan.status === 'closed' || bal <= 0 || !loan.dueDate) {
+          return { isOverdue: false, days: 0, extraInterest: 0, totalWithExtra: bal };
+        }
+        const todayParts = todayISO().split('-');
+        const dueParts = loan.dueDate.split('-');
+        const tDate = new Date(Number(todayParts[0]), Number(todayParts[1]) - 1, Number(todayParts[2]));
+        const dDate = new Date(Number(dueParts[0]), Number(dueParts[1]) - 1, Number(dueParts[2]));
+        const diffDays = Math.floor((tDate - dDate) / (1000 * 60 * 60 * 24));
+        if (diffDays <= 0) {
+          return { isOverdue: false, days: 0, extraInterest: 0, totalWithExtra: bal };
+        }
+        const rate = Number(state.overdueDailyRate) || 0;
+        const extraInterest = diffDays * rate;
+        return { isOverdue: true, days: diffDays, extraInterest, totalWithExtra: bal + extraInterest };
+      }
+
+      function getDayEndStats(dateStr) {
+        let total = 0;
+        let cash = 0;
+        let upi = 0;
+        const items = [];
+        const paidLoanIds = new Set();
+        const weekday = getWeekdayName(dateStr);
+
+        state.loans.forEach((l) => {
+          (l.payments || []).forEach((p) => {
+            if (p.date === dateStr) {
+              const amt = Number(p.amount) || 0;
+              total += amt;
+              if (p.mode === 'Cash') cash += amt;
+              else upi += amt;
+              paidLoanIds.add(l.id);
+              items.push({
+                loanId: l.id,
+                paymentId: p.id,
+                sno: l.sno,
+                name: l.name,
+                phone: l.phone || '',
+                mode: p.mode,
+                note: p.note || '',
+                amount: amt
+              });
+            }
+          });
+        });
+
+        const unpaidItems = state.loans.filter((l) => {
+          const bal = Math.max(0, (Number(l.totalPayable) || 0) - (Number(l.paid) || 0));
+          return l.status !== 'closed' && bal > 0 && (l.collectionDay || 'Monday') === weekday && !paidLoanIds.has(l.id);
+        });
+
+        return { total, cash, upi, weekday, items, unpaidItems };
+      }
+
+      function renderDashboard() {
+        let totalHandGiven = 0;
+        let totalInterestExpected = 0;
+        let totalInterestRealized = 0;
+        let totalPayable = 0;
+        let totalPaid = 0;
+        let activeCount = 0;
+
+        state.loans.forEach((l) => {
+          const hand = Number(l.handGiven) || 0;
+          const payable = Number(l.totalPayable) || 0;
+          const paid = Number(l.paid) || 0;
+          const interest = Math.max(0, payable - hand);
+
+          totalHandGiven += hand;
+          totalInterestExpected += interest;
+          totalInterestRealized += Math.max(0, paid - hand);
+          totalPayable += payable;
+          totalPaid += paid;          if (l.status !== 'closed' && payable - paid > 0) activeCount++;
+        });
+
+        const pending = Math.max(0, totalPayable - totalPaid);
+        const dayEnd = getDayEndStats(todayISO());
+
+        document.getElementById('kpi-hand-given').textContent = formatINR(totalHandGiven);
+        document.getElementById('kpi-loans-count').textContent = `${activeCount} active accounts (${state.loans.length} total)`;
+        document.getElementById('kpi-dayend').textContent = formatINR(dayEnd.total);
+        document.getElementById('kpi-dayend-sub').textContent = `${dayEnd.items.length} collections today`;
+        document.getElementById('kpi-interest').textContent = formatINR(totalInterestExpected);
+        document.getElementById('kpi-interest-sub').textContent = `${formatINR(totalInterestRealized)} net profit realized`;
+        document.getElementById('kpi-pending').textContent = formatINR(pending);
+        document.getElementById('kpi-total-collected-sub').textContent = `${formatINR(totalPaid)} total collected`;
+
+        renderChart();
+        renderRecentCollections();
+        renderPriorityDue();
+      }
+
+      function renderChart() {
+        const plans = ['12w', '21w'];
+        const handData = plans.map((pl) =>
+          state.loans.filter((l) => l.plan === pl).reduce((s, l) => s + (Number(l.handGiven) || 0), 0)
+        );
+        const paidData = plans.map((pl) =>
+          state.loans.filter((l) => l.plan === pl).reduce((s, l) => s + (Number(l.paid) || 0), 0)
+        );
+        const interestData = plans.map((pl) =>
+          state.loans.filter((l) => l.plan === pl).reduce((s, l) => s + Math.max(0, (Number(l.totalPayable) || 0) - (Number(l.handGiven) || 0)), 0)
+        );
+
+        const ctx = document.getElementById('portfolioChart').getContext('2d');
+        if (portfolioChartInstance) portfolioChartInstance.destroy();
+        portfolioChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['Type 1: 12 Weeks (₹100/wk)', 'Type 2: 21 Weeks (₹60/wk)'],
+            datasets: [
+              { label: 'Hand Given (₹)', data: handData, backgroundColor: '#334155', borderRadius: 6 },
+              { label: 'Collected (₹)', data: paidData, backgroundColor: '#0f766e', borderRadius: 6 },
+              { label: 'Interest (₹)', data: interestData, backgroundColor: '#6366f1', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: { callback: (v) => '₹' + Number(v).toLocaleString('en-IN') }
+              }
+            }
+          }
+        });
+      }
+
+      function renderRecentCollections() {
+        const container = document.getElementById('recent-collections-list');
+        const dayEnd = getDayEndStats(todayISO());
+        if (!dayEnd.items.length) {
+          container.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">No collections recorded today yet.</p>';
+          return;
+        }
+        container.innerHTML = dayEnd.items
+          .map(
+            (p) => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-slate-800 truncate">#${p.sno} ${escapeHtml(p.name)}</p>
+              <p class="text-xs text-slate-500">${escapeHtml(p.mode)}${p.note ? ' • ' + escapeHtml(p.note) : ''}</p>
+            </div>
+            <span class="text-sm font-bold text-emerald-700 shrink-0">+${formatINR(p.amount)}</span>
+          </div>`
+          )
+          .join('');
+      }
+
+      function renderPriorityDue() {
+        const container = document.getElementById('priority-due-list');
+        const active = state.loans.filter((l) => l.status !== 'closed' && l.totalPayable - l.paid > 0).slice(0, 6);
+        if (!active.length) {
+          container.innerHTML = '<p class="text-sm text-slate-500 col-span-full">All customer accounts are closed!</p>';
+          return;
+        }
+
+        container.innerHTML = active
+          .map((l) => {
+            const bal = Math.max(0, l.totalPayable - l.paid);
+            const weeksPaid = l.weeklyAmount > 0 ? Math.floor(l.paid / l.weeklyAmount) : 0;
+            const od = getOverdueInfo(l);
+            return `
+            <div class="p-4 rounded-xl border ${od.isOverdue ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200 bg-slate-50/60'} flex flex-col justify-between gap-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="font-semibold text-slate-900 text-sm">#${l.sno} • ${escapeHtml(l.name)}</p>
+                  <p class="text-xs text-slate-500">${escapeHtml(l.phone)} • ${escapeHtml(l.collectionDay || "Monday")} • ${weeksPaid}/${l.totalWeeks} wks</p>
+                </div>
+                ${od.isOverdue
+                  ? `<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700">${od.days}d Overdue</span>`
+                  : `<span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-teal-100 text-teal-800">${formatINR(l.weeklyAmount)}/wk</span>`}
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-200/70">
+                <div>
+                  <span class="text-[11px] text-slate-500 block">Balance (Due: ${escapeHtml(l.dueDate)})</span>
+                  <span class="text-sm font-bold text-slate-900">${formatINR(bal)}${od.extraInterest > 0 ? ` <span class="text-xs text-rose-600">+${formatINR(od.extraInterest)}</span>` : ''}</span>
+                </div>
+                <button type="button" data-quick-week-id="${escapeHtml(l.id)}" class="quick-week-btn px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">+${formatINR(Math.min(bal, l.weeklyAmount))}</button>
+              </div>
+            </div>`;
+          })
+          .join('');
+      }
+
+      function renderLoansTable() {
+        const q = document.getElementById('loan-search-input').value.trim().toLowerCase();
+        const dayF = document.getElementById('loan-day-filter').value;
+        const planF = document.getElementById('loan-plan-filter').value;
+        const statusF = document.getElementById('loan-status-filter').value;
+
+        const filtered = state.loans.filter((l) => {
+          const matchQ =
+            !q ||
+            String(l.sno).includes(q) ||
+            l.name.toLowerCase().includes(q) ||
+            (l.phone || '').toLowerCase().includes(q);
+          const matchDay = dayF === 'all' || (l.collectionDay || 'Monday') === dayF;
+          const matchPlan = planF === 'all' || l.plan === planF;
+          const od = getOverdueInfo(l);
+          const matchStatus =
+            statusF === 'all' ||
+            (statusF === 'overdue' ? od.isOverdue : l.status === statusF);
+          return matchQ && matchDay && matchPlan && matchStatus;
+        });
+
+        const tbody = document.getElementById('loans-table-body');
+        const mobileCards = document.getElementById('loans-mobile-cards');
+        const empty = document.getElementById('loans-empty-state');
+
+        if (!filtered.length) {
+          tbody.innerHTML = '';
+          mobileCards.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        mobileCards.innerHTML = filtered
+          .map((l) => {
+            const bal = Math.max(0, l.totalPayable - l.paid);
+            const weeksPaid = l.weeklyAmount > 0 ? Math.floor(l.paid / l.weeklyAmount) : 0;
+            const pct = l.totalPayable > 0 ? Math.min(100, Math.round((l.paid / l.totalPayable) * 100)) : 0;
+            const interest = Math.max(0, l.totalPayable - l.handGiven);
+            const od = getOverdueInfo(l);
+            return `
+            <div class="bg-white rounded-2xl border ${od.isOverdue ? 'border-rose-300' : 'border-slate-200'} p-4 shadow-sm space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="font-bold text-slate-900 text-base">#${l.sno} • ${escapeHtml(l.name)}</p>
+                  <p class="text-xs text-slate-500">${escapeHtml(l.phone)} • ${escapeHtml(l.collectionDay || 'Monday')}</p>
+                </div>
+                ${od.isOverdue
+                  ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">${od.days}d Overdue</span>`
+                  : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold ${bal > 0 ? 'bg-teal-50 text-teal-800' : 'bg-slate-100 text-slate-600'}">${bal > 0 ? `${weeksPaid}/${l.totalWeeks} wks` : 'Closed'}</span>`}
+              </div>
+              ${od.isOverdue ? `<div class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center justify-between"><span>Extra Int (${od.days}d × ${formatINR(state.overdueDailyRate)}):</span><strong>+${formatINR(od.extraInterest)} (Total: ${formatINR(od.totalWithExtra)})</strong></div>` : ''}
+              <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl text-center text-xs">
+                <div><span class="text-slate-500 block">Hand</span><strong>${formatINR(l.handGiven)}</strong></div>
+                <div><span class="text-slate-500 block">Paid</span><strong class="text-emerald-700">${formatINR(l.paid)}</strong></div>
+                <div><span class="text-slate-500 block">Balance</span><strong class="text-amber-700">${formatINR(bal)}</strong></div>
+              </div>
+              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-teal-600 rounded-full" style="width:${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-500">
+                <span>Due: ${escapeHtml(l.dueDate)} • Int: <strong class="text-indigo-700">${formatINR(interest)}</strong></span>
+                <div class="flex items-center gap-1.5">
+                  ${cleanDigits(l.phone) ? `<a href="${buildCallHref(l.phone)}" class="px-2.5 py-2 rounded-xl bg-sky-50 text-sky-700 font-semibold">Call</a>` : ''}
+                  ${cleanDigits(l.phone) ? `<a href="${buildWhatsAppUrl(l)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 font-semibold">WA</a>` : ''}
+                  <button type="button" data-detail-id="${escapeHtml(l.id)}" class="detail-trigger px-2.5 py-2 rounded-xl border border-slate-200 text-slate-700 font-semibold">View</button>
+                  ${bal > 0 ? `<button type="button" data-collect-id="${escapeHtml(l.id)}" class="collect-trigger px-3 py-2 rounded-xl bg-emerald-700 text-white font-semibold">Collect</button>` : ''}
+                </div>
+              </div>
+            </div>`;
+          })
+          .join('');
+
+        tbody.innerHTML = filtered
+          .map((l) => {
+            const bal = Math.max(0, l.totalPayable - l.paid);
+            const weeksPaid = l.weeklyAmount > 0 ? Math.floor(l.paid / l.weeklyAmount) : 0;
+            const pct = l.totalPayable > 0 ? Math.min(100, Math.round((l.paid / l.totalPayable) * 100)) : 0;
+            const interest = Math.max(0, l.totalPayable - l.handGiven);
+            return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3.5 px-4 font-bold text-slate-700">#${l.sno}</td>
+              <td class="py-3.5 px-4">
+                <p class="font-semibold text-slate-900">${escapeHtml(l.name)}</p>
+                <p class="text-xs text-slate-500">${escapeHtml(l.phone)}</p>
+              </td>
+              <td class="py-3.5 px-4 text-xs">
+                <p class="text-slate-700">In: ${escapeHtml(l.entryDate)}</p>
+                <p class="${getOverdueInfo(l).isOverdue ? 'text-rose-600 font-bold' : 'text-amber-700 font-medium'}">Due: ${escapeHtml(l.dueDate)}${getOverdueInfo(l).isOverdue ? ` (${getOverdueInfo(l).days}d late • +${formatINR(getOverdueInfo(l).extraInterest)})` : ''}</p>
+              </td>
+              <td class="py-3.5 px-4 font-semibold text-slate-800">${formatINR(l.handGiven)}</td>
+              <td class="py-3.5 px-4">
+                <p class="text-slate-800 font-medium">${formatINR(l.weeklyAmount)} / wk</p>
+                <p class="text-xs text-slate-500">${escapeHtml(l.collectionDay || "Monday")} • ${weeksPaid}/${l.totalWeeks} wks</p>
+              </td>
+              <td class="py-3.5 px-4">
+                <p class="text-xs font-semibold text-slate-700">${formatINR(l.paid)} / ${formatINR(l.totalPayable)}</p>
+                <div class="w-24 h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden">
+                  <div class="h-full bg-teal-600 rounded-full" style="width:${pct}%"></div>
+                </div>
+              </td>
+              <td class="py-3.5 px-4 font-bold text-indigo-700">${formatINR(interest)}</td>
+              <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">
+                ${cleanDigits(l.phone) ? `<a href="${buildCallHref(l.phone)}" class="inline-block px-2 py-1.5 rounded-lg bg-sky-50 text-sky-700 text-xs font-semibold hover:bg-sky-100">Call</a>` : ''}
+                ${cleanDigits(l.phone) ? `<a href="${buildWhatsAppUrl(l)}" target="_blank" rel="noopener noreferrer" class="inline-block px-2 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100">WA</a>` : ''}
+                ${
+                  bal > 0
+                    ? `<button type="button" data-collect-id="${escapeHtml(l.id)}" class="collect-trigger px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Collect</button>`
+                    : '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-slate-200 text-slate-700">Closed</span>'
+                }
+                <button type="button" data-detail-id="${escapeHtml(l.id)}" class="detail-trigger px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold">View</button>
+              </td>
+            </tr>`;
+          })
+          .join('');
+      }
+
+      function renderDayEnd() {
+        const picker = document.getElementById('dayend-date-picker');
+        if (!picker.value) picker.value = todayISO();
+        const stats = getDayEndStats(picker.value);
+        const q = (document.getElementById('de-search-input').value || '').trim().toLowerCase();
+
+        const dateVal = picker.value;
+        const opening = Number(state.openingBalances[dateVal]) || 0;
+        const givenLoans = state.loans.filter((l) => l.entryDate === dateVal);
+        const givenTotal = givenLoans.reduce((s, l) => s + (Number(l.handGiven) || 0), 0);
+        const dayExpenses = state.expenses.filter((ex) => ex.date === dateVal);
+        const expensesTotal = dayExpenses.reduce((s, ex) => s + (Number(ex.amount) || 0), 0);
+        const closing = opening + stats.total - givenTotal - expensesTotal;
+
+        const openingInput = document.getElementById('de-opening-input');
+        if (document.activeElement !== openingInput) {
+          openingInput.value = opening;
+        }
+
+        document.getElementById('de-weekday-subtitle').textContent = `${stats.weekday} • Paid: ${stats.items.length} | Unpaid (${stats.weekday}): ${stats.unpaidItems.length}`;
+        document.getElementById('de-total').textContent = formatINR(stats.total);
+        document.getElementById('de-cash').textContent = formatINR(stats.cash);
+        document.getElementById('de-upi').textContent = formatINR(stats.upi);
+        document.getElementById('de-given').textContent = formatINR(givenTotal);
+        document.getElementById('de-given-count').textContent = `${givenLoans.length} new loans`;
+        document.getElementById('de-expenses-total').textContent = formatINR(expensesTotal);
+        document.getElementById('de-expenses-count').textContent = `${dayExpenses.length} items`;
+        document.getElementById('de-closing').textContent = formatINR(closing);
+        document.getElementById('de-paid-count').textContent = String(stats.items.length);
+        document.getElementById('de-unpaid-count').textContent = String(stats.unpaidItems.length);
+
+        const expWrap = document.getElementById('de-expenses-list-wrap');
+        const expList = document.getElementById('de-expenses-list');
+        if (dayExpenses.length) {
+          expWrap.classList.remove('hidden');
+          expList.innerHTML = dayExpenses
+            .map(
+              (ex) => `
+            <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
+              <span>${escapeHtml(ex.title)}: <strong>${formatINR(ex.amount)}</strong></span>
+              <button type="button" data-del-exp-id="${escapeHtml(ex.id)}" class="del-exp-btn text-rose-500 hover:text-rose-800 font-bold" title="Delete">&times;</button>
+            </span>`
+            )
+            .join('');
+        } else {
+          expWrap.classList.add('hidden');
+          expList.innerHTML = '';
+        }
+
+        const paidBtn = document.getElementById('de-tab-paid');
+        const unpaidBtn = document.getElementById('de-tab-unpaid');
+        const isPaid = state.dayEndFilter === 'paid';
+        paidBtn.className = `de-filter-btn px-4 py-2 rounded-xl text-xs font-bold transition ${isPaid ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`;
+        unpaidBtn.className = `de-filter-btn px-4 py-2 rounded-xl text-xs font-bold transition ${!isPaid ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`;
+
+        const thead = document.getElementById('dayend-table-head');
+        const tbody = document.getElementById('dayend-table-body');
+        const empty = document.getElementById('dayend-empty');
+
+        if (isPaid) {
+          thead.innerHTML = `<tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+            <th class="py-3 px-4">S.No</th>
+            <th class="py-3 px-4">Customer &amp; Phone</th>
+            <th class="py-3 px-4">Mode</th>
+            <th class="py-3 px-4">Note</th>
+            <th class="py-3 px-4 text-right">Amount</th>
+            <th class="py-3 px-4 text-right">Edit</th>
+          </tr>`;
+          const filtered = stats.items.filter(
+            (i) => !q || String(i.sno).includes(q) || i.name.toLowerCase().includes(q) || i.phone.toLowerCase().includes(q)
+          );
+          if (!filtered.length) {
+            tbody.innerHTML = '';
+            empty.classList.remove('hidden');
+            return;
+          }
+          empty.classList.add('hidden');
+          tbody.innerHTML = filtered
+            .map(
+              (item) => `
+            <tr class="hover:bg-slate-50/70">
+              <td class="py-3 px-4 font-semibold text-slate-700">#${item.sno}</td>
+              <td class="py-3 px-4"><p class="font-medium text-slate-900">${escapeHtml(item.name)}</p><p class="text-xs text-slate-500">${escapeHtml(item.phone)}</p></td>
+              <td class="py-3 px-4 text-slate-600">${escapeHtml(item.mode)}</td>
+              <td class="py-3 px-4 text-slate-500 text-xs">${escapeHtml(item.note || '-')}</td>
+              <td class="py-3 px-4 text-right font-bold text-emerald-700">+${formatINR(item.amount)}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <button type="button" data-edit-pay-loan="${escapeHtml(item.loanId)}" data-edit-pay-id="${escapeHtml(item.paymentId)}" class="edit-pay-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Edit</button>
+              </td>
+            </tr>`
+            )
+            .join('');
+        } else {
+          thead.innerHTML = `<tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+            <th class="py-3 px-4">S.No</th>
+            <th class="py-3 px-4">Customer &amp; Phone</th>
+            <th class="py-3 px-4">Weekly Due</th>
+            <th class="py-3 px-4">Total Balance</th>
+            <th class="py-3 px-4 text-right">Action</th>
+          </tr>`;
+          const filtered = stats.unpaidItems.filter(
+            (l) => !q || String(l.sno).includes(q) || l.name.toLowerCase().includes(q) || (l.phone || '').toLowerCase().includes(q)
+          );
+          if (!filtered.length) {
+            tbody.innerHTML = '';
+            empty.classList.remove('hidden');
+            return;
+          }
+          empty.classList.add('hidden');
+          tbody.innerHTML = filtered
+            .map((l) => {
+              const bal = Math.max(0, l.totalPayable - l.paid);
+              return `
+              <tr class="hover:bg-slate-50/70">
+                <td class="py-3 px-4 font-semibold text-slate-700">#${l.sno}</td>
+                <td class="py-3 px-4"><p class="font-medium text-slate-900">${escapeHtml(l.name)}</p><p class="text-xs text-slate-500">${escapeHtml(l.phone || '-')}</p></td>
+                <td class="py-3 px-4 font-semibold text-rose-600">${formatINR(Math.min(bal, l.weeklyAmount))}</td>
+                <td class="py-3 px-4 font-medium text-slate-700">${formatINR(bal)}</td>
+                <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                  ${cleanDigits(l.phone) ? `<a href="${buildCallHref(l.phone)}" class="inline-block px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-700 text-xs font-semibold">Call</a>` : ''}
+                  ${cleanDigits(l.phone) ? `<a href="${buildWhatsAppUrl(l)}" target="_blank" rel="noopener noreferrer" class="inline-block px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold">WA</a>` : ''}
+                  <button type="button" data-collect-id="${escapeHtml(l.id)}" class="collect-trigger px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Collect ₹</button>
+                </td>
+              </tr>`;
+            })
+            .join('');
+        }
+      }
+
+      function renderReports() {
+        const totalHand = state.loans.reduce((s, l) => s + (Number(l.handGiven) || 0), 0);
+        const totalPayable = state.loans.reduce((s, l) => s + (Number(l.totalPayable) || 0), 0);
+        const totalPaid = state.loans.reduce((s, l) => s + (Number(l.paid) || 0), 0);
+        const totalInterest = Math.max(0, totalPayable - totalHand);
+
+        document.getElementById('overall-totals-grid').innerHTML = `
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-xs text-slate-500">Customer Hand Given</p>
+            <p class="text-lg font-bold text-slate-900 mt-1">${formatINR(totalHand)}</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-xs text-slate-500">Total Collected</p>
+            <p class="text-lg font-bold text-emerald-700 mt-1">${formatINR(totalPaid)}</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-xs text-slate-500">Total Interest</p>
+            <p class="text-lg font-bold text-indigo-700 mt-1">${formatINR(totalInterest)}</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-xs text-slate-500">Pending Balance</p>
+            <p class="text-lg font-bold text-amber-700 mt-1">${formatINR(Math.max(0, totalPayable - totalPaid))}</p>
+          </div>
+        `;
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.remove('hidden');
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.add('hidden');
+      }
+
+      function recalcNewEntryFields(resetDueDate) {
+        const plan = document.getElementById('nl-plan').value;
+        const face = Math.max(0, Number(document.getElementById('nl-face').value) || 0);
+        const entryDate = document.getElementById('nl-entry-date').value || todayISO();
+
+        const weeks = plan === '12w' ? 12 : 21;
+        const hand = Math.round(face * 0.98);
+        const weekly = plan === '12w' ? Math.round(face * 0.1) : Math.round(face * 0.06);
+
+        document.getElementById('nl-hand').value = hand;
+        document.getElementById('nl-weekly').value = weekly;
+        document.getElementById('nl-weeks').value = weeks;
+        if (resetDueDate) {
+          document.getElementById('nl-due-date').value = addWeeks(entryDate, weeks);
+        }
+        updateNewEntryPreview();
+      }
+
+      function updateNewEntryPreview() {
+        const hand = Number(document.getElementById('nl-hand').value) || 0;
+        const weekly = Number(document.getElementById('nl-weekly').value) || 0;
+        const weeks = Number(document.getElementById('nl-weeks').value) || 0;
+        const total = weekly * weeks;
+        const interest = total - hand;
+        document.getElementById('nl-preview-total').textContent = formatINR(total);
+        document.getElementById('nl-preview-interest').textContent = formatINR(interest);
+      }
+
+      function recalcLoanPaid(loan) {
+        const totalPaid = (loan.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        loan.paid = Math.max(0, totalPaid);
+        loan.status = loan.paid >= loan.totalPayable ? 'closed' : 'active';
+      }
+
+      function openPaymentModal(preselectLoanId) {
+        const select = document.getElementById('pay-loan-id');
+        const activeLoans = state.loans.filter((l) => l.totalPayable - l.paid > 0 && l.status !== 'closed');
+        if (!activeLoans.length) {
+          showToast('No pending accounts to collect.');
+          return;
+        }
+        document.getElementById('pay-edit-id').value = '';
+        document.getElementById('pay-modal-title').textContent = 'Record Weekly Collection';
+        document.getElementById('pay-submit-btn').textContent = 'Save ₹';
+        select.disabled = false;
+        select.innerHTML = activeLoans
+          .map((l) => `<option value="${escapeHtml(l.id)}">#${l.sno} ${escapeHtml(l.name)} (Bal: ${formatINR(l.totalPayable - l.paid)})</option>`)
+          .join('');
+        if (preselectLoanId) select.value = preselectLoanId;
+        document.getElementById('pay-date').value = todayISO();
+        document.getElementById('pay-note').value = '';
+        document.getElementById('pay-mode').value = 'Cash';
+        updatePayHint();
+        openModal('payment-modal');
+      }
+
+      function openEditPaymentModal(loanId, paymentId) {
+        const loan = state.loans.find((l) => l.id === loanId);
+        if (!loan) return;
+        const pay = (loan.payments || []).find((p) => p.id === paymentId);
+        if (!pay) return;
+
+        const select = document.getElementById('pay-loan-id');
+        select.innerHTML = `<option value="${escapeHtml(loan.id)}">#${loan.sno} ${escapeHtml(loan.name)}</option>`;
+        select.value = loan.id;
+        select.disabled = true;
+
+        document.getElementById('pay-edit-id').value = paymentId;
+        document.getElementById('pay-modal-title').textContent = `Edit Collection (#${loan.sno})`;
+        document.getElementById('pay-submit-btn').textContent = 'Update ₹';
+        document.getElementById('pay-amount').value = pay.amount;
+        document.getElementById('pay-mode').value = pay.mode || 'Cash';
+        document.getElementById('pay-date').value = pay.date || todayISO();
+        document.getElementById('pay-note').value = pay.note || '';
+        document.getElementById('pay-balance-hint').textContent = `Editing old entry: ${formatINR(pay.amount)} (${pay.date}). Balance auto-updates on save.`;
+        closeModal('detail-modal');
+        openModal('payment-modal');
+      }
+
+      function updatePayHint() {
+        const id = document.getElementById('pay-loan-id').value;
+        const loan = state.loans.find((l) => l.id === id);
+        if (loan) {
+          const bal = Math.max(0, loan.totalPayable - loan.paid);
+          const weeksPaid = loan.weeklyAmount > 0 ? Math.floor(loan.paid / loan.weeklyAmount) : 0;
+          const od = getOverdueInfo(loan);
+          let hint = `Weekly: ${formatINR(loan.weeklyAmount)} • Paid ${weeksPaid}/${loan.totalWeeks} wks • Balance: ${formatINR(bal)}`;
+          if (od.isOverdue && od.extraInterest > 0) {
+            hint += ` | Overdue (${od.days}d): +${formatINR(od.extraInterest)} (Total: ${formatINR(od.totalWithExtra)})`;
+          }
+          document.getElementById('pay-balance-hint').textContent = hint;
+          document.getElementById('pay-amount').value = Math.min(bal, loan.weeklyAmount);
+        }
+      }
+
+      function recordPayment(loanId, amt, mode, date, note) {
+        const loan = state.loans.find((l) => l.id === loanId);
+        if (!loan || amt <= 0) return;
+        loan.paid = (Number(loan.paid) || 0) + amt;
+        if (loan.paid >= loan.totalPayable) {
+          loan.status = 'closed';
+        }
+        loan.payments = loan.payments || [];
+        loan.payments.push({ id: 'P-' + Date.now(), amount: amt, mode, date, note });
+        saveState();
+        renderDashboard();
+        renderLoansTable();
+        if (state.activeTab === 'dayend') renderDayEnd();
+        showToast(`Collected ${formatINR(amt)} from #${loan.sno} ${loan.name}`);
+      }
+
+      function openDetailModal(loanId) {
+        const loan = state.loans.find((l) => l.id === loanId);
+        if (!loan) return;
+        state.selectedLoanId = loanId;
+        const bal = Math.max(0, loan.totalPayable - loan.paid);
+        const interest = Math.max(0, loan.totalPayable - loan.handGiven);
+        const weeksPaid = loan.weeklyAmount > 0 ? Math.floor(loan.paid / loan.weeklyAmount) : 0;
+
+        document.getElementById('det-name').textContent = `#${loan.sno} • ${loan.name}`;
+        const odDet = getOverdueInfo(loan);
+        document.getElementById('det-meta').textContent = `${loan.phone} • Entry: ${loan.entryDate} • Last Due: ${loan.dueDate}${odDet.isOverdue ? ` • ${odDet.days}d Overdue (+${formatINR(odDet.extraInterest)} extra)` : ''}`;
+        document.getElementById('det-summary').innerHTML = `
+          <div><span class="text-[11px] text-slate-500 block">Hand Given</span><span class="text-xs font-bold">${formatINR(loan.handGiven)}</span></div>
+          <div><span class="text-[11px] text-slate-500 block">Paid</span><span class="text-xs font-bold text-emerald-700">${formatINR(loan.paid)}</span></div>
+          <div><span class="text-[11px] text-slate-500 block">Balance</span><span class="text-xs font-bold text-amber-700">${formatINR(bal)}</span></div>
+          <div><span class="text-[11px] text-slate-500 block">Our Interest</span><span class="text-xs font-bold text-indigo-700">${formatINR(interest)}</span></div>
+        `;
+
+        const weeksGrid = document.getElementById('det-weeks-grid');
+        const boxes = [];
+        for (let w = 1; w <= loan.totalWeeks; w++) {
+          const isPaid = w <= weeksPaid;
+          boxes.push(
+            `<div class="py-1.5 rounded-lg text-[11px] font-semibold text-center border ${
+              isPaid ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-500 border-slate-200'
+            }">W${w}</div>`
+          );
+        }
+        weeksGrid.innerHTML = boxes.join('');
+
+        const hist = document.getElementById('det-history');
+        if (!loan.payments || !loan.payments.length) {
+          hist.innerHTML = '<p class="text-xs text-slate-400 py-3 text-center">No collections yet.</p>';
+        } else {
+          hist.innerHTML = loan.payments
+            .slice()
+            .reverse()
+            .map(
+              (p) => `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+              <div class="min-w-0">
+                <p class="font-semibold text-slate-800">${escapeHtml(p.date)} • ${escapeHtml(p.mode)}</p>
+                ${p.note ? `<p class="text-slate-500 truncate">${escapeHtml(p.note)}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="font-bold text-emerald-700">+${formatINR(p.amount)}</span>
+                <button type="button" data-edit-pay-loan="${escapeHtml(loan.id)}" data-edit-pay-id="${escapeHtml(p.id)}" class="edit-pay-btn px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-semibold">Edit</button>
+                <button type="button" data-del-pay-loan="${escapeHtml(loan.id)}" data-del-pay-id="${escapeHtml(p.id)}" class="del-pay-btn px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold">Del</button>
+              </div>
+            </div>`
+            )
+            .join('');
+        }
+
+        const hasPhone = Boolean(cleanDigits(loan.phone));
+        const callEl = document.getElementById('det-call-link');
+        const waEl = document.getElementById('det-wa-link');
+        callEl.classList.toggle('hidden', !hasPhone);
+        waEl.classList.toggle('hidden', !hasPhone);
+        if (hasPhone) {
+          callEl.href = buildCallHref(loan.phone);
+          waEl.href = buildWhatsAppUrl(loan);
+        }
+        document.getElementById('det-collect-btn').classList.toggle('hidden', bal === 0);
+        openModal('detail-modal');
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.nav-tab, .mobile-nav-tab').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        document.getElementById('home-quick-collect').addEventListener('click', () => openPaymentModal());
+        document.getElementById('home-quick-entry').addEventListener('click', () => {
+          document.getElementById('open-new-loan-btn').click();
+        });
+        document.getElementById('home-quick-expense').addEventListener('click', () => {
+          document.getElementById('exp-date').value = todayISO();
+          openModal('expense-modal');
+        });
+
+        document.getElementById('lang-toggle-btn').addEventListener('click', () => {
+          state.lang = state.lang === 'en' ? 'te' : 'en';
+          saveState();
+          applyLanguage();
+        });
+
+        function setSelectedDay(dayName) {
+          document.getElementById('nl-day').value = dayName;
+          document.querySelectorAll('.day-pick-btn').forEach((b) => {
+            const active = b.getAttribute('data-day') === dayName;
+            b.classList.toggle('bg-teal-700', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('border-teal-700', active);
+            b.classList.toggle('bg-white', !active);
+            b.classList.toggle('text-slate-700', !active);
+            b.classList.toggle('border-slate-200', !active);
+          });
+        }
+
+        document.querySelectorAll('.day-pick-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setSelectedDay(btn.getAttribute('data-day')));
+        });
+
+        document.getElementById('open-new-loan-btn').addEventListener('click', () => {
+          document.getElementById('nl-edit-id').value = '';
+          document.getElementById('nl-modal-title').textContent = 'New Customer Entry';
+          document.getElementById('new-loan-form').reset();
+          document.getElementById('nl-face').value = 1000;
+          const maxSno = state.loans.reduce((m, l) => Math.max(m, Number(l.sno) || 0), 0);
+          document.getElementById('nl-sno').value = maxSno + 1;
+          const t = todayISO();
+          document.getElementById('nl-entry-date').value = t;
+          const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+          setSelectedDay(days[new Date(t).getDay()]);
+          recalcNewEntryFields(true);
+          openModal('new-loan-modal');
+        });
+
+        document.getElementById('det-edit-btn').addEventListener('click', () => {
+          const loan = state.loans.find((l) => l.id === state.selectedLoanId);
+          if (!loan) return;
+          closeModal('detail-modal');
+          document.getElementById('nl-edit-id').value = loan.id;
+          document.getElementById('nl-modal-title').textContent = `Edit #${loan.sno} ${loan.name}`;
+          document.getElementById('nl-sno').value = loan.sno;
+          document.getElementById('nl-name').value = loan.name;
+          document.getElementById('nl-phone').value = loan.phone || '';
+          document.getElementById('nl-plan').value = loan.plan || '12w';
+          document.getElementById('nl-entry-date').value = loan.entryDate || todayISO();
+          document.getElementById('nl-due-date').value = loan.dueDate || todayISO();
+          document.getElementById('nl-face').value = loan.faceAmount || 1000;
+          document.getElementById('nl-hand').value = loan.handGiven;
+          document.getElementById('nl-weekly').value = loan.weeklyAmount;
+          document.getElementById('nl-weeks').value = loan.totalWeeks;
+          setSelectedDay(loan.collectionDay || 'Monday');
+          updateNewEntryPreview();
+          openModal('new-loan-modal');
+        });
+
+        document.getElementById('nl-plan').addEventListener('change', () => recalcNewEntryFields(true));
+        document.getElementById('nl-face').addEventListener('input', () => recalcNewEntryFields(false));
+        document.getElementById('nl-entry-date').addEventListener('change', () => recalcNewEntryFields(true));
+        ['nl-hand', 'nl-weekly', 'nl-weeks'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', updateNewEntryPreview);
+        });
+
+        document.getElementById('new-loan-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('nl-edit-id').value;
+          const hand = Number(document.getElementById('nl-hand').value) || 0;
+          const weekly = Number(document.getElementById('nl-weekly').value) || 0;
+          const weeks = Number(document.getElementById('nl-weeks').value) || 1;
+          const totalPayable = weekly * weeks;
+
+          if (editId) {
+            const existing = state.loans.find((l) => l.id === editId);
+            if (existing) {
+              existing.sno = Number(document.getElementById('nl-sno').value) || existing.sno;
+              existing.name = document.getElementById('nl-name').value.trim();
+              existing.phone = document.getElementById('nl-phone').value.trim();
+              existing.plan = document.getElementById('nl-plan').value;
+              existing.collectionDay = document.getElementById('nl-day').value || 'Monday';
+              existing.entryDate = document.getElementById('nl-entry-date').value || todayISO();
+              existing.dueDate = document.getElementById('nl-due-date').value || todayISO();
+              existing.faceAmount = Number(document.getElementById('nl-face').value) || 1000;
+              existing.handGiven = hand;
+              existing.weeklyAmount = weekly;
+              existing.totalWeeks = weeks;
+              existing.totalPayable = totalPayable;
+              existing.interestAmount = Math.max(0, totalPayable - hand);
+              existing.status = existing.paid >= totalPayable ? 'closed' : 'active';
+              saveState();
+              closeModal('new-loan-modal');
+              e.target.reset();
+              renderDashboard();
+              renderLoansTable();
+              if (state.activeTab === 'dayend') renderDayEnd();
+              showToast(`Updated #${existing.sno} ${existing.name}`);
+              return;
+            }
+          }
+
+          const newLoan = {
+            id: 'W-' + Date.now().toString().slice(-5),
+            sno: Number(document.getElementById('nl-sno').value) || 1,
+            name: document.getElementById('nl-name').value.trim(),
+            phone: document.getElementById('nl-phone').value.trim(),
+            plan: document.getElementById('nl-plan').value,
+            collectionDay: document.getElementById('nl-day').value || 'Monday',
+            entryDate: document.getElementById('nl-entry-date').value || todayISO(),
+            dueDate: document.getElementById('nl-due-date').value || todayISO(),
+            faceAmount: Number(document.getElementById('nl-face').value) || 1000,
+            handGiven: hand,
+            weeklyAmount: weekly,
+            totalWeeks: weeks,
+            totalPayable: totalPayable,
+            interestAmount: Math.max(0, totalPayable - hand),
+            paid: 0,
+            status: 'active',
+            payments: []
+          };
+          state.loans.unshift(newLoan);
+          saveState();
+          closeModal('new-loan-modal');
+          e.target.reset();
+          renderDashboard();
+          renderLoansTable();
+          showToast(`Added #${newLoan.sno} ${newLoan.name}`);
+        });
+
+        document.getElementById('quick-collect-btn').addEventListener('click', () => openPaymentModal());
+        document.getElementById('dayend-collect-btn').addEventListener('click', () => openPaymentModal());
+        document.getElementById('view-all-loans-btn').addEventListener('click', () => switchTab('loans'));
+
+        document.querySelectorAll('.close-modal').forEach((btn) => {
+          btn.addEventListener('click', () => closeModal(btn.getAttribute('data-modal')));
+        });
+
+        document.getElementById('pay-loan-id').addEventListener('change', updatePayHint);
+
+        document.getElementById('payment-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const editPayId = document.getElementById('pay-edit-id').value;
+          const id = document.getElementById('pay-loan-id').value;
+          const amt = Number(document.getElementById('pay-amount').value) || 0;
+          const mode = document.getElementById('pay-mode').value;
+          const date = document.getElementById('pay-date').value || todayISO();
+          const note = document.getElementById('pay-note').value.trim();
+          document.getElementById('pay-loan-id').disabled = false;
+          document.getElementById('pay-edit-id').value = '';
+          closeModal('payment-modal');
+          e.target.reset();
+
+          if (editPayId) {
+            const loan = state.loans.find((l) => l.id === id);
+            if (!loan || amt <= 0) return;
+            const pay = (loan.payments || []).find((p) => p.id === editPayId);
+            if (!pay) return;
+            pay.amount = amt;
+            pay.mode = mode;
+            pay.date = date;
+            pay.note = note;
+            recalcLoanPaid(loan);
+            saveState();
+            renderDashboard();
+            renderLoansTable();
+            if (state.activeTab === 'dayend') renderDayEnd();
+            showToast(`Collection updated to ${formatINR(amt)} for #${loan.sno} ${loan.name}`);
+            return;
+          }
+
+          recordPayment(id, amt, mode, date, note);
+        });
+
+        document.addEventListener('click', (e) => {
+          const quickBtn = e.target.closest('.quick-week-btn');
+          if (quickBtn) {
+            const id = quickBtn.getAttribute('data-quick-week-id');
+            const loan = state.loans.find((l) => l.id === id);
+            if (loan) {
+              const bal = Math.max(0, loan.totalPayable - loan.paid);
+              const amt = Math.min(bal, loan.weeklyAmount);
+              const nextWeek = Math.floor(loan.paid / loan.weeklyAmount) + 1;
+              recordPayment(id, amt, 'Cash', todayISO(), `Week ${nextWeek}`);
+            }
+            return;
+          }
+          const collectBtn = e.target.closest('.collect-trigger');
+          if (collectBtn) {
+            openPaymentModal(collectBtn.getAttribute('data-collect-id'));
+            return;
+          }
+          const detailBtn = e.target.closest('.detail-trigger');
+          if (detailBtn) {
+            openDetailModal(detailBtn.getAttribute('data-detail-id'));
+            return;
+          }
+          const delExpBtn = e.target.closest('.del-exp-btn');
+          if (delExpBtn) {
+            const expId = delExpBtn.getAttribute('data-del-exp-id');
+            state.expenses = state.expenses.filter((ex) => ex.id !== expId);
+            saveState();
+            renderDayEnd();
+            showToast('Expense removed.');
+            return;
+          }
+          const editPayBtn = e.target.closest('.edit-pay-btn');
+          if (editPayBtn) {
+            openEditPaymentModal(
+              editPayBtn.getAttribute('data-edit-pay-loan'),
+              editPayBtn.getAttribute('data-edit-pay-id')
+            );
+            return;
+          }
+          const delPayBtn = e.target.closest('.del-pay-btn');
+          if (delPayBtn) {
+            const lId = delPayBtn.getAttribute('data-del-pay-loan');
+            const pId = delPayBtn.getAttribute('data-del-pay-id');
+            const loan = state.loans.find((l) => l.id === lId);
+            const pay = loan ? (loan.payments || []).find((p) => p.id === pId) : null;
+            if (!loan || !pay) return;
+            document.getElementById('confirm-title').textContent = 'Delete Collection Entry?';
+            document.getElementById('confirm-msg').textContent = `Remove ${formatINR(pay.amount)} (${pay.date}) from #${loan.sno} ${loan.name}?`;
+            state.pendingConfirm = () => {
+              loan.payments = (loan.payments || []).filter((p) => p.id !== pId);
+              recalcLoanPaid(loan);
+              saveState();
+              renderDashboard();
+              renderLoansTable();
+              if (state.activeTab === 'dayend') renderDayEnd();
+              openDetailModal(loan.id);
+              showToast('Collection entry removed.');
+            };
+            openModal('confirm-modal');
+          }
+        });
+
+        document.getElementById('det-collect-btn').addEventListener('click', () => {
+          closeModal('detail-modal');
+          openPaymentModal(state.selectedLoanId);
+        });
+
+        document.getElementById('det-delete-btn').addEventListener('click', () => {
+          const loan = state.loans.find((l) => l.id === state.selectedLoanId);
+          if (!loan) return;
+          document.getElementById('confirm-title').textContent = 'Delete Customer Entry?';
+          document.getElementById('confirm-msg').textContent = `Remove #${loan.sno} ${loan.name} and all payment records?`;
+          state.pendingConfirm = () => {
+            state.loans = state.loans.filter((l) => l.id !== state.selectedLoanId);
+            saveState();
+            closeModal('detail-modal');
+            renderDashboard();
+            renderLoansTable();
+            showToast('Entry deleted.');
+          };
+          openModal('confirm-modal');
+        });
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+          if (typeof state.pendingConfirm === 'function') {
+            state.pendingConfirm();
+            state.pendingConfirm = null;
+          }
+          closeModal('confirm-modal');
+        });
+
+        document.getElementById('overdue-rate-input').addEventListener('input', (e) => {
+          state.overdueDailyRate = Math.max(0, Number(e.target.value) || 0);
+          saveState();
+          renderLoansTable();
+          renderDashboard();
+        });
+
+        ['loan-search-input', 'loan-day-filter', 'loan-plan-filter', 'loan-status-filter'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', renderLoansTable);
+          document.getElementById(id).addEventListener('change', renderLoansTable);
+        });
+
+        document.getElementById('dayend-date-picker').addEventListener('change', renderDayEnd);
+        document.getElementById('de-tab-paid').addEventListener('click', () => {
+          state.dayEndFilter = 'paid';
+          renderDayEnd();
+        });
+        document.getElementById('de-tab-unpaid').addEventListener('click', () => {
+          state.dayEndFilter = 'unpaid';
+          renderDayEnd();
+        });
+        document.getElementById('de-search-input').addEventListener('input', renderDayEnd);
+
+        document.getElementById('de-opening-input').addEventListener('input', (e) => {
+          const d = document.getElementById('dayend-date-picker').value || todayISO();
+          state.openingBalances[d] = Math.max(0, Number(e.target.value) || 0);
+          saveState();
+          renderDayEnd();
+        });
+
+        document.getElementById('open-expense-btn').addEventListener('click', () => {
+          document.getElementById('exp-date').value = document.getElementById('dayend-date-picker').value || todayISO();
+          openModal('expense-modal');
+        });
+
+        document.getElementById('expense-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('exp-title').value.trim();
+          const amount = Number(document.getElementById('exp-amount').value) || 0;
+          const date = document.getElementById('exp-date').value || todayISO();
+          if (!title || amount <= 0) return;
+          state.expenses.push({ id: 'E-' + Date.now(), title, amount, date });
+          saveState();
+          closeModal('expense-modal');
+          e.target.reset();
+          renderDayEnd();
+          showToast(`Expense added: ${title} (${formatINR(amount)})`);
+        });
+
+        document.getElementById('export-csv-btn').addEventListener('click', () => {
+          const headers = ['S.No', 'CustomerName', 'Phone', 'Plan', 'EntryDate', 'LastDueDate', 'HandGiven', 'WeeklyAmount', 'TotalWeeks', 'TotalPayable', 'OurInterest', 'Paid', 'Balance', 'Status'];
+          const rows = state.loans.map((l) => [
+            l.sno,
+            `"${(l.name || '').replace(/"/g, '""')}"`,
+            `"${l.phone || ''}"`,
+            l.plan === '12w' ? '12 Weeks' : '21 Weeks',
+            l.entryDate,
+            l.dueDate,
+            l.handGiven,
+            l.weeklyAmount,
+            l.totalWeeks,
+            l.totalPayable,
+            Math.max(0, l.totalPayable - l.handGiven),
+            l.paid,
+            Math.max(0, l.totalPayable - l.paid),
+            l.status
+          ]);
+          const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+          downloadBlob(csv, 'weekly_finance_register.csv', 'text/csv;charset=utf-8;');
+          showToast('CSV exported!');
+        });
+
+        function getBackupJsonString() {
+          return JSON.stringify({
+            exportedAt: new Date().toISOString(),
+            overdueDailyRate: state.overdueDailyRate,
+            loans: state.loans,
+            openingBalances: state.openingBalances,
+            expenses: state.expenses
+          });
+        }
+
+        function applyBackupObject(parsed) {
+          if (!parsed || !Array.isArray(parsed.loans)) return false;
+          state.loans = parsed.loans;
+          state.openingBalances = parsed.openingBalances && typeof parsed.openingBalances === 'object' ? parsed.openingBalances : {};
+          state.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
+          state.overdueDailyRate = typeof parsed.overdueDailyRate === 'number' ? parsed.overdueDailyRate : 10;
+          document.getElementById('overdue-rate-input').value = state.overdueDailyRate;
+          saveState();
+          renderDashboard();
+          renderLoansTable();
+          renderReports();
+          return true;
+        }
+
+        document.getElementById('export-json-btn').addEventListener('click', () => {
+          downloadBlob(getBackupJsonString(), 'weekly_finance_backup.json', 'application/json');
+          showToast('JSON backup downloaded!');
+        });
+
+        document.getElementById('copy-json-btn').addEventListener('click', () => {
+          const text = getBackupJsonString();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+              showToast('Backup text copied! Paste in WhatsApp or Keep.');
+            }).catch(() => fallbackCopy(text));
+          } else {
+            fallbackCopy(text);
+          }
+        });
+
+        function fallbackCopy(text) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast('Backup text copied! Paste in WhatsApp or Keep.');
+          } catch (err) {
+            showToast('Could not copy automatically.');
+          }
+          ta.remove();
+        }
+
+        document.getElementById('restore-text-btn').addEventListener('click', () => {
+          const raw = (document.getElementById('paste-json-input').value || '').trim();
+          if (!raw) {
+            showToast('Please paste backup text first.');
+            return;
+          }
+          try {
+            const parsed = JSON.parse(raw);
+            if (applyBackupObject(parsed)) {
+              document.getElementById('paste-json-input').value = '';
+              showToast('Backup restored from text!');
+            } else {
+              showToast('Invalid backup text.');
+            }
+          } catch (err) {
+            showToast('Invalid JSON text.');
+          }
+        });
+
+        document.getElementById('import-json-input').addEventListener('change', (e) => {          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              if (Array.isArray(parsed.loans)) {
+                state.loans = parsed.loans;
+                state.openingBalances = parsed.openingBalances && typeof parsed.openingBalances === 'object' ? parsed.openingBalances : {};
+                state.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
+                state.overdueDailyRate = typeof parsed.overdueDailyRate === 'number' ? parsed.overdueDailyRate : 10;
+                document.getElementById('overdue-rate-input').value = state.overdueDailyRate;
+                saveState();
+                renderDashboard();
+                renderLoansTable();
+                renderReports();
+                showToast('Backup restored!');
+              } else {
+                showToast('Invalid JSON format.');
+              }
+            } catch (err) {
+              showToast('Could not read JSON file.');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('reset-sample-btn').addEventListener('click', () => {
+          document.getElementById('confirm-title').textContent = 'Reset to Sample Data?';
+          document.getElementById('confirm-msg').textContent = 'This replaces current records with default sample entries.';
+          state.pendingConfirm = () => {
+            state.loans = JSON.parse(JSON.stringify(DEFAULT_LOANS));
+            saveState();
+            renderDashboard();
+            renderLoansTable();
+            renderReports();
+            showToast('Sample data restored.');
+          };
+          openModal('confirm-modal');
+        });
+      }
+
+      function downloadBlob(content, filename, type) {
+        const blob = new Blob([content], { type });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      loadState();
+      document.getElementById('overdue-rate-input').value = state.overdueDailyRate;
+      bindEvents();
+      applyLanguage();
+      renderDashboard();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    })();
+  </script>
+</body>
+</html>
