@@ -820,11 +820,21 @@
               state.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
               state.overdueDailyRate = typeof parsed.overdueDailyRate === 'number' ? parsed.overdueDailyRate : 10;
               state.lang = parsed.lang === 'te' ? 'te' : 'en';
-              return;
+              return true;
             }
+            showToast('Saved data format not recognized. Please restore your latest backup.');
+            console.error('Local Storage data has an unsupported format.');
+            state.loans = [];
+            return false;
           }
-        } catch (e) {}
+        } catch (e) {
+          showToast('Saved data could not be read. Please restore your latest backup.');
+          console.error('Local Storage load failed:', e);
+          state.loans = [];
+          return false;
+        }
         state.loans = JSON.parse(JSON.stringify(DEFAULT_LOANS));
+        return true;
       }
 
       let lastSavedAt = 0;
