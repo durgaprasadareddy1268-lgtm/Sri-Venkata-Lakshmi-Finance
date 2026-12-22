@@ -1,0 +1,88 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function adminPath() {
+      return /databases/$(database)/documents/admins/$(request.auth.uid);
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(adminPath())
+        && get(adminPath()).data.role == 'admin';
+    }
+
+    function validEventEnvelope() {
+      return signedIn()
+        && request.resource.data.keys().hasAll(['type', 'recordId', 'payload', 'createdBy', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['type', 'recordId', 'payload', 'createdBy', 'createdAt'])
+        && request.resource.data.type is string
+        && request.resource.data.recordId is string
+        && request.resource.data.payload is map
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+    }
+
+    function validAdminEvent() {
+      return validEventEnvelope()
+        && request.resource.data.type in [
+          'loan.created', 'loan.updated', 'loan.deleted',
+          'payment.created', 'payment.updated', 'payment.deleted',
+          'expense.created', 'expense.updated', 'expense.deleted',
+          'openingBalance.created', 'openingBalance.updated', 'openingBalance.deleted',
+          'settings.updated'
+        ];
+    }
+
+    function validUserEvent() {
+      return validEventEnvelope() && (
+        (
+          request.resource.data.type == 'loan.created'
+          && request.resource.data.payload.name is string
+          && request.resource.data.payload.name.size() > 0
+        ) ||
+        (
+          request.resource.data.type == 'payment.created'
+          && request.resource.data.payload.loanId is string
+          && request.resource.data.payload.payment is map
+          && request.resource.data.payload.payment.amount is number
+          && request.resource.data.payload.payment.amount > 0
+        ) ||
+        (
+          request.resource.data.type == 'expense.created'
+          && request.resource.data.payload.title is string
+          && request.resource.data.payload.title.size() > 0
+          && request.resource.data.payload.amount is number
+          && request.resource.data.payload.amount > 0
+        ) ||
+        (
+          request.resource.data.type == 'openingBalance.created'
+          && request.resource.data.payload.date is string
+          && request.resource.data.payload.amount is number
+          && request.resource.data.payload.amount >= 0
+        )
+      );
+    }
+
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /appEvents/{eventId} {
+      allow get, list: if signedIn();
+      allow create: if isAdmin() ? validAdminEvent() : validUserEvent();
+      // Event history is append-only. Edits and deletions are represented by
+      // new admin-only events, preserving an audit trail.
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
