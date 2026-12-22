@@ -1871,7 +1871,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
           }
 
           const newLoan = {
-            id: 'W-' + Date.now().toString().slice(-5),
+            id: 'W-' + Date.now().toString(),
             sno: Number(document.getElementById('nl-sno').value) || 1,
             name: document.getElementById('nl-name').value.trim(),
             phone: document.getElementById('nl-phone').value.trim(),
