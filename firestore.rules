@@ -34,7 +34,7 @@ service cloud.firestore {
           'payment.created', 'payment.updated', 'payment.deleted',
           'expense.created', 'expense.updated', 'expense.deleted',
           'openingBalance.created', 'openingBalance.updated', 'openingBalance.deleted',
-          'settings.updated'
+          'settings.updated', 'migration.complete'
         ];
     }
 
