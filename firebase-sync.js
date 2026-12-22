@@ -133,28 +133,25 @@ async function appendEvent(type, recordId, payload) {
 }
 
 async function seedLocalData(local) {
-  const jobs = [];
+  // Keep parent records before their payment events so replay is deterministic.
   for (const loan of local.loans || []) {
-    jobs.push(appendEvent("loan.created", loan.id, loanBase(loan)));
+    await appendEvent("loan.created", loan.id, loanBase(loan));
     for (const payment of loan.payments || []) {
-      jobs.push(appendEvent("payment.created", payment.id, {
+      await appendEvent("payment.created", payment.id, {
         loanId: loan.id,
         payment: clone(payment)
-      }));
+      });
     }
   }
   for (const expense of local.expenses || []) {
-    jobs.push(appendEvent("expense.created", expense.id, clone(expense)));
+    await appendEvent("expense.created", expense.id, clone(expense));
   }
   for (const [date, amount] of Object.entries(local.openingBalances || {})) {
-    jobs.push(appendEvent("openingBalance.created", date, { date, amount }));
+    await appendEvent("openingBalance.created", date, { date, amount });
   }
-  jobs.push(appendEvent("settings.updated", "app", {
+  await appendEvent("settings.updated", "app", {
     overdueDailyRate: Number(local.overdueDailyRate) || 10
-  }));
-  for (let i = 0; i < jobs.length; i += 20) {
-    await Promise.all(jobs.slice(i, i + 20));
-  }
+  });
 }
 
 function buildEvents(previous, current, isAdmin) {
@@ -240,8 +237,9 @@ function buildEvents(previous, current, isAdmin) {
 async function syncSnapshot(snapshot) {
   if (!cloudReady || !auth.currentUser) return;
   const events = buildEvents(baseline, snapshot, window.SVL_FIREBASE.isAdmin);
-  for (let i = 0; i < events.length; i += 20) {
-    await Promise.all(events.slice(i, i + 20).map(([type, id, payload]) => appendEvent(type, id, payload)));
+  // Write in order: a new loan must exist in the event stream before its payments.
+  for (const [type, id, payload] of events) {
+    await appendEvent(type, id, payload);
   }
   baseline = clone(snapshot);
   if (events.length) notify("Cloud sync complete ✓");
