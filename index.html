@@ -957,9 +957,13 @@
 
       let portfolioChartInstance = null;
 
+      let hadSavedLocalData = false;
+      let applyingRemoteState = false;
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
+          hadSavedLocalData = Boolean(raw);
           if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed.loans)) {
@@ -992,7 +996,12 @@
           const payload = JSON.stringify({ lang: state.lang, overdueDailyRate: state.overdueDailyRate, loans: state.loans, openingBalances: state.openingBalances, expenses: state.expenses });
           localStorage.setItem(STORAGE_KEY, payload);
           lastSavedAt = Date.now();
-          showToast('Saved Successfully ✓');
+          if (!applyingRemoteState && window.SVL_FIREBASE && window.SVL_FIREBASE.user) {
+            window.SVL_FIREBASE.queueSync();
+            showToast('Saved on device • Cloud syncing…');
+          } else {
+            showToast('Saved Successfully ✓');
+          }
           return true;
         } catch (e) {
           console.error('Local Storage save failed:', e);
@@ -2237,6 +2246,43 @@ Total Due: ${formatINR(od.totalWithExtra)}
         a.remove();
         URL.revokeObjectURL(url);
       }
+
+      window.SVL_APP = {
+        getState: () => JSON.parse(JSON.stringify({
+          lang: state.lang,
+          overdueDailyRate: state.overdueDailyRate,
+          loans: state.loans,
+          openingBalances: state.openingBalances,
+          expenses: state.expenses
+        })),
+        hasSavedLocalData: () => hadSavedLocalData,
+        applyRemoteState: (remote) => {
+          applyingRemoteState = true;
+          try {
+            state.lang = remote.lang === 'te' ? 'te' : 'en';
+            state.overdueDailyRate = Number.isFinite(Number(remote.overdueDailyRate)) ? Number(remote.overdueDailyRate) : 10;
+            state.loans = Array.isArray(remote.loans) ? remote.loans : [];
+            state.openingBalances = remote.openingBalances && typeof remote.openingBalances === 'object' ? remote.openingBalances : {};
+            state.expenses = Array.isArray(remote.expenses) ? remote.expenses : [];
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              lang: state.lang,
+              overdueDailyRate: state.overdueDailyRate,
+              loans: state.loans,
+              openingBalances: state.openingBalances,
+              expenses: state.expenses
+            }));
+            document.getElementById('overdue-rate-input').value = state.overdueDailyRate;
+            applyLanguage();
+            renderDashboard();
+            renderLoansTable();
+            renderDayEnd();
+            renderReports();
+            hadSavedLocalData = true;
+          } finally {
+            applyingRemoteState = false;
+          }
+        }
+      };
 
       loadState();
       document.getElementById('overdue-rate-input').value = state.overdueDailyRate;
