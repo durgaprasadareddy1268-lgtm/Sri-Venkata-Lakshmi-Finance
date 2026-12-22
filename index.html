@@ -2034,7 +2034,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
           closeModal('confirm-modal');
         });
 
-        document.getElementById('overdue-rate-input').addEventListener('input', (e) => {
+        document.getElementById('overdue-rate-input').addEventListener('change', (e) => {
           state.overdueDailyRate = Math.max(0, Number(e.target.value) || 0);
           saveState();
           renderLoansTable();
@@ -2057,7 +2057,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
         });
         document.getElementById('de-search-input').addEventListener('input', renderDayEnd);
 
-        document.getElementById('de-opening-input').addEventListener('input', (e) => {
+        document.getElementById('de-opening-input').addEventListener('change', (e) => {
           const d = document.getElementById('dayend-date-picker').value || todayISO();
           state.openingBalances[d] = Math.max(0, Number(e.target.value) || 0);
           saveState();
