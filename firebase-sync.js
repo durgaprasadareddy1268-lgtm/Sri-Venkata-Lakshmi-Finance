@@ -276,13 +276,29 @@ async function initializeCloud(user) {
     baseline = clone(initialized.state);
     appBridge.applyRemoteState(initialized.state);
   } else {
-    if (hadLocalData) {
-      try {
-        localStorage.setItem("svl_finance_pre_cloud_sync_backup", JSON.stringify(local));
-      } catch (_) {}
+    const cloudHasBusinessData = cloud.state.loans.length > 0
+      || cloud.state.expenses.length > 0
+      || Object.keys(cloud.state.openingBalances || {}).length > 0;
+    const localHasBusinessData = (local.loans || []).length > 0
+      || (local.expenses || []).length > 0
+      || Object.keys(local.openingBalances || {}).length > 0;
+
+    // If an empty APK/browser initialized the marker first, allow the Admin's
+    // original browser data to be imported later, but only while cloud is still empty.
+    if (window.SVL_FIREBASE.isAdmin && hadLocalData && localHasBusinessData && !cloudHasBusinessData) {
+      await seedLocalData(local);
+      const imported = await readCloudState();
+      baseline = clone(imported.state);
+      appBridge.applyRemoteState(imported.state);
+    } else {
+      if (hadLocalData) {
+        try {
+          localStorage.setItem("svl_finance_pre_cloud_sync_backup", JSON.stringify(local));
+        } catch (_) {}
+      }
+      baseline = clone(cloud.state);
+      appBridge.applyRemoteState(cloud.state);
     }
-    baseline = clone(cloud.state);
-    appBridge.applyRemoteState(cloud.state);
   }
   cloudReady = true;
   document.body.dataset.svlRole = window.SVL_FIREBASE.isAdmin ? "admin" : "user";
