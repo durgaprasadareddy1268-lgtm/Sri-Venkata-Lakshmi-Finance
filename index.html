@@ -2253,5 +2253,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
       window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch((error) => console.warn("App offline setup unavailable:", error)));
     }
   </script>
+    <script type="module" src="./firebase-sync.js"></script>
+  
 </body>
 </html>
