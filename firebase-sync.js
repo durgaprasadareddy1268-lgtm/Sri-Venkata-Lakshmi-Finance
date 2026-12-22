@@ -268,6 +268,16 @@ async function initializeCloud(user) {
     }
     baseline = clone(cloudState);
     appBridge.applyRemoteState(cloudState);
+  } else if (eventCount === 0 && hadLocalData && !window.SVL_FIREBASE.isAdmin) {
+    // Do not let a normal user's device-local records overwrite or seed the shared cloud.
+    // Preserve a recovery copy and wait for the Admin to initialize the shared dataset.
+    try {
+      localStorage.setItem("svl_finance_user_local_backup", JSON.stringify(local));
+    } catch (_) {}
+    baseline = clone(emptyState());
+    cloudReady = false;
+    notify("Cloud database is empty. Admin must sign in first to initialize shared records.");
+    return;
   } else {
     const blank = emptyState();
     baseline = clone(blank);
@@ -281,6 +291,8 @@ async function initializeCloud(user) {
 
 function applyRoleRestrictions() {
   const isAdmin = Boolean(window.SVL_FIREBASE?.isAdmin);
+  document.getElementById("dayend-date-picker")?.removeEventListener("change", applyRoleRestrictions);
+  document.getElementById("dayend-date-picker")?.addEventListener("change", applyRoleRestrictions);
   document.body.dataset.svlRole = isAdmin ? "admin" : "user";
   let style = document.getElementById("svl-role-style");
   if (!style) {
