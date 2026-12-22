@@ -1,19 +1,13 @@
-// Firebase Cloud Sync & Auth for Sri Venkata Lakshmi Finance
+// Firebase Authentication + append-only Cloud Sync for Sri Venkata Lakshmi Finance.
+// Normal users can create new loans, payments and expenses. Existing records are immutable to them.
+// Admin changes are recorded as audit events rather than silently overwriting history.
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getAuth,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged
+  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore,
-  doc,
-  getDoc,
-  setDoc,
-  collection,
-  getDocs,
-  serverTimestamp
+  getFirestore, doc, getDoc, collection, getDocs, addDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -28,73 +22,294 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const eventsRef = collection(db, "appEvents");
+const clone = (value) => JSON.parse(JSON.stringify(value ?? null));
+const emptyState = () => ({ lang: "en", overdueDailyRate: 10, loans: [], openingBalances: {}, expenses: [] });
+let baseline = emptyState();
+let cloudReady = false;
+let syncQueue = Promise.resolve();
 
-window.SVL_FIREBASE = {
-  user: null,
-  isAdmin: false,
-
-  async login(email, password) {
-    const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-    return cred.user;
-  },
-
-  async logout() {
-    await signOut(auth);
-  },
-
-  async checkAdmin(uid) {
-    try {
-      const snap = await getDoc(doc(db, "admins", uid));
-      return snap.exists();
-    } catch (e) {
-      return false;
-    }
-  },
-
-  async pullSettings() {
-    const snap = await getDoc(doc(db, "settings", "app"));
-    return snap.exists() ? snap.data() : null;
-  },
-
-  async pushSettings(settingsData) {
-    if (!this.isAdmin) throw new Error("Only admin can update settings.");
-    await setDoc(doc(db, "settings", "app"), {
-      ...settingsData,
-      updatedBy: this.user.uid,
-      updatedAt: serverTimestamp()
-    }, { merge: true });
-  },
-
-  async addLoan(loanId, loanData) {
-    if (!this.user) throw new Error("Please login first.");
-    await setDoc(doc(db, "loans", String(loanId)), {
-      ...loanData,
-      createdBy: this.user.uid,
-      createdAt: serverTimestamp()
-    });
-  },
-
-  async addExpense(expenseId, expenseData) {
-    if (!this.user) throw new Error("Please login first.");
-    await setDoc(doc(db, "expenses", String(expenseId)), {
-      ...expenseData,
-      createdBy: this.user.uid,
-      createdAt: serverTimestamp()
-    });
-  },
-
-  async pullAllLoans() {
-    const qs = await getDocs(collection(db, "loans"));
-    return qs.docs.map(d => ({ id: d.id, ...d.data() }));
-  },
-
-  async pullAllExpenses() {
-    const qs = await getDocs(collection(db, "expenses"));
-    return qs.docs.map(d => ({ id: d.id, ...d.data() }));
+function notify(message) {
+  const toast = document.getElementById("toast");
+  if (toast) {
+    toast.textContent = message;
+    toast.classList.remove("hidden");
+    clearTimeout(notify.timer);
+    notify.timer = setTimeout(() => toast.classList.add("hidden"), 2800);
+  } else {
+    console.info("[SVL Finance]", message);
   }
-};
+}
 
-// Create Login Overlay UI
+function stable(value) {
+  if (Array.isArray(value)) return value.map(stable);
+  if (value && typeof value === "object") {
+    return Object.keys(value).sort().reduce((out, key) => {
+      out[key] = stable(value[key]);
+      return out;
+    }, {});
+  }
+  return value;
+}
+function same(a, b) {
+  return JSON.stringify(stable(a)) === JSON.stringify(stable(b));
+}
+function loanBase(loan) {
+  const copy = clone(loan);
+  delete copy.payments;
+  delete copy.paid;
+  delete copy.status;
+  return copy;
+}
+function recalcLoan(loan) {
+  loan.payments = Array.isArray(loan.payments) ? loan.payments : [];
+  loan.paid = loan.payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+  loan.status = loan.paid >= (Number(loan.totalPayable) || 0) ? "closed" : "active";
+}
+function applyEvent(state, event) {
+  const { type, recordId, payload = {} } = event;
+  if (type === "loan.created") {
+    if (!state.loans.some((loan) => loan.id === recordId)) {
+      state.loans.push({ ...clone(payload), id: recordId, payments: [], paid: 0, status: "active" });
+    }
+  } else if (type === "loan.updated") {
+    const index = state.loans.findIndex((loan) => loan.id === recordId);
+    if (index >= 0) {
+      const payments = state.loans[index].payments || [];
+      state.loans[index] = { ...clone(payload), id: recordId, payments };
+      recalcLoan(state.loans[index]);
+    }
+  } else if (type === "loan.deleted") {
+    state.loans = state.loans.filter((loan) => loan.id !== recordId);
+  } else if (type.startsWith("payment.")) {
+    const loan = state.loans.find((item) => item.id === payload.loanId);
+    if (!loan) return;
+    loan.payments = loan.payments || [];
+    if (type === "payment.deleted") {
+      loan.payments = loan.payments.filter((payment) => payment.id !== recordId);
+    } else {
+      const payment = { ...clone(payload.payment), id: recordId };
+      const index = loan.payments.findIndex((item) => item.id === recordId);
+      if (index >= 0) loan.payments[index] = payment;
+      else loan.payments.push(payment);
+    }
+    recalcLoan(loan);
+  } else if (type === "expense.created" || type === "expense.updated") {
+    const index = state.expenses.findIndex((item) => item.id === recordId);
+    if (index >= 0) state.expenses[index] = { ...clone(payload), id: recordId };
+    else state.expenses.push({ ...clone(payload), id: recordId });
+  } else if (type === "expense.deleted") {
+    state.expenses = state.expenses.filter((item) => item.id !== recordId);
+  } else if (type === "openingBalance.created" || type === "openingBalance.updated") {
+    state.openingBalances[payload.date || recordId] = Number(payload.amount) || 0;
+  } else if (type === "openingBalance.deleted") {
+    delete state.openingBalances[recordId];
+  } else if (type === "settings.updated") {
+    state.overdueDailyRate = Number(payload.overdueDailyRate) || 0;
+  }
+}
+
+async function readCloudState() {
+  const snapshot = await getDocs(eventsRef);
+  const events = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+  events.sort((a, b) => {
+    const at = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+    const bt = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+    return at - bt || a.id.localeCompare(b.id);
+  });
+  const state = emptyState();
+  for (const event of events) applyEvent(state, event);
+  return { state, eventCount: events.length };
+}
+
+async function appendEvent(type, recordId, payload) {
+  await addDoc(eventsRef, {
+    type,
+    recordId: String(recordId),
+    payload: clone(payload),
+    createdBy: auth.currentUser.uid,
+    createdAt: serverTimestamp()
+  });
+}
+
+async function seedLocalData(local) {
+  const jobs = [];
+  for (const loan of local.loans || []) {
+    jobs.push(appendEvent("loan.created", loan.id, loanBase(loan)));
+    for (const payment of loan.payments || []) {
+      jobs.push(appendEvent("payment.created", payment.id, {
+        loanId: loan.id,
+        payment: clone(payment)
+      }));
+    }
+  }
+  for (const expense of local.expenses || []) {
+    jobs.push(appendEvent("expense.created", expense.id, clone(expense)));
+  }
+  for (const [date, amount] of Object.entries(local.openingBalances || {})) {
+    jobs.push(appendEvent("openingBalance.created", date, { date, amount }));
+  }
+  jobs.push(appendEvent("settings.updated", "app", {
+    overdueDailyRate: Number(local.overdueDailyRate) || 10
+  }));
+  for (let i = 0; i < jobs.length; i += 20) {
+    await Promise.all(jobs.slice(i, i + 20));
+  }
+}
+
+function buildEvents(previous, current, isAdmin) {
+  const output = [];
+  const oldLoans = new Map((previous.loans || []).map((item) => [item.id, item]));
+  const newLoans = new Map((current.loans || []).map((item) => [item.id, item]));
+
+  for (const [id, loan] of newLoans) {
+    const old = oldLoans.get(id);
+    if (!old) {
+      output.push(["loan.created", id, loanBase(loan)]);
+    } else if (!same(loanBase(old), loanBase(loan))) {
+      if (!isAdmin) throw new Error("సాధారణ User పాత Customer వివరాలు మార్చలేరు.");
+      output.push(["loan.updated", id, loanBase(loan)]);
+    }
+    const oldPayments = new Map((old?.payments || []).map((item) => [item.id, item]));
+    const newPayments = new Map((loan.payments || []).map((item) => [item.id, item]));
+    for (const [paymentId, payment] of newPayments) {
+      const oldPayment = oldPayments.get(paymentId);
+      if (!oldPayment) {
+        output.push(["payment.created", paymentId, { loanId: id, payment: clone(payment) }]);
+      } else if (!same(oldPayment, payment)) {
+        if (!isAdmin) throw new Error("సాధారణ User పాత Collection మార్చలేరు.");
+        output.push(["payment.updated", paymentId, { loanId: id, payment: clone(payment) }]);
+      }
+    }
+    for (const [paymentId] of oldPayments) {
+      if (!newPayments.has(paymentId)) {
+        if (!isAdmin) throw new Error("సాధారణ User పాత Collection తొలగించలేరు.");
+        output.push(["payment.deleted", paymentId, { loanId: id }]);
+      }
+    }
+  }
+  for (const [id] of oldLoans) {
+    if (!newLoans.has(id)) {
+      if (!isAdmin) throw new Error("సాధారణ User పాత Customer Entry తొలగించలేరు.");
+      output.push(["loan.deleted", id, {}]);
+    }
+  }
+
+  const oldExpenses = new Map((previous.expenses || []).map((item) => [item.id, item]));
+  const newExpenses = new Map((current.expenses || []).map((item) => [item.id, item]));
+  for (const [id, item] of newExpenses) {
+    const old = oldExpenses.get(id);
+    if (!old) output.push(["expense.created", id, clone(item)]);
+    else if (!same(old, item)) {
+      if (!isAdmin) throw new Error("సాధారణ User పాత ఖర్చు వివరాలు మార్చలేరు.");
+      output.push(["expense.updated", id, clone(item)]);
+    }
+  }
+  for (const [id] of oldExpenses) {
+    if (!newExpenses.has(id)) {
+      if (!isAdmin) throw new Error("సాధారణ User పాత ఖర్చు తొలగించలేరు.");
+      output.push(["expense.deleted", id, {}]);
+    }
+  }
+
+  const oldBalances = previous.openingBalances || {};
+  const newBalances = current.openingBalances || {};
+  for (const [date, amount] of Object.entries(newBalances)) {
+    if (!(date in oldBalances)) output.push(["openingBalance.created", date, { date, amount }]);
+    else if (Number(oldBalances[date]) !== Number(amount)) {
+      if (!isAdmin) throw new Error("సాధారణ User ఇప్పటికే ఉన్న Opening Balance మార్చలేరు.");
+      output.push(["openingBalance.updated", date, { date, amount }]);
+    }
+  }
+  for (const date of Object.keys(oldBalances)) {
+    if (!(date in newBalances)) {
+      if (!isAdmin) throw new Error("సాధారణ User Opening Balance తొలగించలేరు.");
+      output.push(["openingBalance.deleted", date, {}]);
+    }
+  }
+
+  if (Number(previous.overdueDailyRate) !== Number(current.overdueDailyRate)) {
+    if (!isAdmin) throw new Error("Overdue Rate ను Admin మాత్రమే మార్చగలరు.");
+    output.push(["settings.updated", "app", {
+      overdueDailyRate: Number(current.overdueDailyRate) || 0
+    }]);
+  }
+  return output;
+}
+
+async function syncSnapshot(snapshot) {
+  if (!cloudReady || !auth.currentUser) return;
+  const events = buildEvents(baseline, snapshot, window.SVL_FIREBASE.isAdmin);
+  for (let i = 0; i < events.length; i += 20) {
+    await Promise.all(events.slice(i, i + 20).map(([type, id, payload]) => appendEvent(type, id, payload)));
+  }
+  baseline = clone(snapshot);
+  if (events.length) notify("Cloud sync complete ✓");
+}
+
+async function initializeCloud(user) {
+  const appBridge = window.SVL_APP;
+  if (!appBridge) throw new Error("App bridge not ready. Please reload the app.");
+  cloudReady = false;
+  const local = appBridge.getState();
+  const hadLocalData = appBridge.hasSavedLocalData();
+  const { state: cloudState, eventCount } = await readCloudState();
+
+  if (eventCount === 0 && window.SVL_FIREBASE.isAdmin && hadLocalData) {
+    await seedLocalData(local);
+    const seeded = await readCloudState();
+    baseline = clone(seeded.state);
+    appBridge.applyRemoteState(seeded.state);
+  } else if (eventCount > 0) {
+    if (hadLocalData) {
+      try {
+        localStorage.setItem("svl_finance_pre_cloud_sync_backup", JSON.stringify(local));
+      } catch (_) {}
+    }
+    baseline = clone(cloudState);
+    appBridge.applyRemoteState(cloudState);
+  } else {
+    const blank = emptyState();
+    baseline = clone(blank);
+    appBridge.applyRemoteState(blank);
+  }
+  cloudReady = true;
+  document.body.dataset.svlRole = window.SVL_FIREBASE.isAdmin ? "admin" : "user";
+  applyRoleRestrictions();
+  notify(window.SVL_FIREBASE.isAdmin ? "Admin login • Cloud connected ✓" : "User login • Cloud connected ✓");
+}
+
+function applyRoleRestrictions() {
+  const isAdmin = Boolean(window.SVL_FIREBASE?.isAdmin);
+  document.body.dataset.svlRole = isAdmin ? "admin" : "user";
+  let style = document.getElementById("svl-role-style");
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "svl-role-style";
+    style.textContent = `
+      body[data-svl-role="user"] #det-edit-btn,
+      body[data-svl-role="user"] #det-delete-btn,
+      body[data-svl-role="user"] .edit-pay-btn,
+      body[data-svl-role="user"] .del-pay-btn,
+      body[data-svl-role="user"] .del-exp-btn,
+      body[data-svl-role="user"] #reset-sample-btn,
+      body[data-svl-role="user"] #restore-text-btn,
+      body[data-svl-role="user"] #paste-json-input { display:none !important; }
+    `;
+    document.head.appendChild(style);
+  }
+  const importInput = document.getElementById("import-json-input");
+  if (importInput?.closest("label")) importInput.closest("label").style.display = isAdmin ? "" : "none";
+  const rate = document.getElementById("overdue-rate-input");
+  if (rate) rate.disabled = !isAdmin;
+  const date = document.getElementById("dayend-date-picker")?.value;
+  const opening = document.getElementById("de-opening-input");
+  if (opening) {
+    const exists = date && Object.prototype.hasOwnProperty.call(window.SVL_APP?.getState()?.openingBalances || {}, date);
+    opening.disabled = !isAdmin && Boolean(exists);
+  }
+}
+
 function ensureLoginModal() {
   if (document.getElementById("svl-auth-overlay")) return;
   const overlay = document.createElement("div");
@@ -105,60 +320,83 @@ function ensureLoginModal() {
       <h2 class="text-xl font-extrabold text-slate-900 text-center">Sri Venkata Lakshmi</h2>
       <p class="text-xs text-slate-500 text-center mt-1 mb-5">Finance App Login (Cloud Sync)</p>
       <form id="svl-login-form" class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
-          <input id="svl-login-email" type="email" required placeholder="name@gmail.com"
-            class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
-          <input id="svl-login-password" type="password" required placeholder="••••••••"
-            class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600" />
-        </div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
+          <input id="svl-login-email" type="email" required placeholder="name@gmail.com" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <input id="svl-login-password" type="password" required placeholder="••••••••" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl" /></div>
         <p id="svl-login-error" class="text-xs text-rose-600 hidden"></p>
-        <button id="svl-login-btn" type="submit"
-          class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-sm">
-          Login
-        </button>
+        <button id="svl-login-btn" type="submit" class="w-full py-2.5 rounded-xl bg-teal-700 text-white font-bold text-sm">Login</button>
       </form>
-    </div>
-  `;
+    </div>`;
   document.body.appendChild(overlay);
-
-  document.getElementById("svl-login-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById("svl-login-btn");
-    const err = document.getElementById("svl-login-error");
-    err.classList.add("hidden");
-    btn.disabled = true;
-    btn.textContent = "Checking...";
+  document.getElementById("svl-login-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = document.getElementById("svl-login-btn");
+    const errorBox = document.getElementById("svl-login-error");
+    button.disabled = true;
+    button.textContent = "Checking…";
+    errorBox.classList.add("hidden");
     try {
-      const email = document.getElementById("svl-login-email").value;
-      const password = document.getElementById("svl-login-password").value;
-      await window.SVL_FIREBASE.login(email, password);
+      await signInWithEmailAndPassword(
+        auth,
+        document.getElementById("svl-login-email").value.trim(),
+        document.getElementById("svl-login-password").value
+      );
     } catch (error) {
-      err.textContent = "Invalid email or password. Please try again.";
-      err.classList.remove("hidden");
+      errorBox.textContent = "Login failed. Check email/password and Firebase Authentication settings.";
+      errorBox.classList.remove("hidden");
     } finally {
-      btn.disabled = false;
-      btn.textContent = "Login";
+      button.disabled = false;
+      button.textContent = "Login";
     }
   });
 }
 
+window.SVL_FIREBASE = {
+  user: null,
+  isAdmin: false,
+  async logout() { await signOut(auth); },
+  queueSync() {
+    if (!cloudReady) return syncQueue;
+    const snapshot = window.SVL_APP.getState();
+    syncQueue = syncQueue.then(() => syncSnapshot(snapshot)).catch(async (error) => {
+      console.error("SVL cloud sync failed:", error);
+      notify(error.message || "Cloud sync failed. Check Firestore Rules and connection.");
+      if (baseline && window.SVL_APP) window.SVL_APP.applyRemoteState(baseline);
+    });
+    return syncQueue;
+  },
+  async reloadCloud() {
+    const { state } = await readCloudState();
+    baseline = clone(state);
+    window.SVL_APP.applyRemoteState(state);
+  }
+};
+
 onAuthStateChanged(auth, async (user) => {
   ensureLoginModal();
   const overlay = document.getElementById("svl-auth-overlay");
-  if (user) {
-    window.SVL_FIREBASE.user = user;
-    window.SVL_FIREBASE.isAdmin = await window.SVL_FIREBASE.checkAdmin(user.uid);
-    overlay.classList.add("hidden");
-    window.dispatchEvent(new CustomEvent("svl-auth-ready", {
-      detail: { user, isAdmin: window.SVL_FIREBASE.isAdmin }
-    }));
-  } else {
+  if (!user) {
+    cloudReady = false;
     window.SVL_FIREBASE.user = null;
     window.SVL_FIREBASE.isAdmin = false;
+    delete document.body.dataset.svlRole;
+    overlay.classList.remove("hidden");
+    return;
+  }
+  window.SVL_FIREBASE.user = user;
+  try {
+    const adminDoc = await getDoc(doc(db, "admins", user.uid));
+    window.SVL_FIREBASE.isAdmin = adminDoc.exists() && adminDoc.data().role === "admin";
+    await initializeCloud(user);
+    overlay.classList.add("hidden");
+  } catch (error) {
+    console.error("SVL Firebase initialization failed:", error);
+    const errorBox = document.getElementById("svl-login-error");
+    if (errorBox) {
+      errorBox.textContent = "Cloud connection failed. Firestore Security Rules may not be published or Admin UID may not match. Contact the app Admin.";
+      errorBox.classList.remove("hidden");
+    }
     overlay.classList.remove("hidden");
   }
 });
