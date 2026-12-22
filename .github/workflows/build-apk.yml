@@ -6,7 +6,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
-         - 'firebase-sync.js'
+      - 'firebase-sync.js'
+      - 'firestore.rules'
 
       - 'manifest.webmanifest'
       - 'sw.js'
@@ -38,7 +39,7 @@ jobs:
         run: |
           mkdir -p www/icons
           cp index.html www/index.html
-                 cp firebase-sync.js www/firebase-sync.js
+          cp firebase-sync.js www/firebase-sync.js
           
           cp manifest.webmanifest www/manifest.webmanifest
           cp sw.js www/sw.js
