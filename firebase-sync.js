@@ -246,6 +246,7 @@ async function syncSnapshot(snapshot) {
     await appendEvent(type, id, payload);
   }
   baseline = clone(snapshot);
+  applyRoleRestrictions();
   if (events.length) notify("Cloud sync complete ✓");
 }
 
