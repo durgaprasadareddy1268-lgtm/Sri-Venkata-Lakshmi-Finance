@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+         - 'firebase-sync.js'
+
       - 'manifest.webmanifest'
       - 'sw.js'
       - 'icons/**'
@@ -36,6 +38,8 @@ jobs:
         run: |
           mkdir -p www/icons
           cp index.html www/index.html
+                 cp firebase-sync.js www/firebase-sync.js
+          
           cp manifest.webmanifest www/manifest.webmanifest
           cp sw.js www/sw.js
           cp icons/icon.svg www/icons/icon.svg
