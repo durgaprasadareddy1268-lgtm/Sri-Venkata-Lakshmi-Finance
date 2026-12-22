@@ -119,7 +119,11 @@ async function readCloudState() {
   });
   const state = emptyState();
   for (const event of events) applyEvent(state, event);
-  return { state, eventCount: events.length };
+  return {
+    state,
+    eventCount: events.length,
+    migrationComplete: events.some((event) => event.type === "migration.complete")
+  };
 }
 
 async function appendEvent(type, recordId, payload) {
@@ -251,35 +255,34 @@ async function initializeCloud(user) {
   cloudReady = false;
   const local = appBridge.getState();
   const hadLocalData = appBridge.hasSavedLocalData();
-  const { state: cloudState, eventCount } = await readCloudState();
+  const cloud = await readCloudState();
 
-  if (eventCount === 0 && window.SVL_FIREBASE.isAdmin && hadLocalData) {
-    await seedLocalData(local);
-    const seeded = await readCloudState();
-    baseline = clone(seeded.state);
-    appBridge.applyRemoteState(seeded.state);
-  } else if (eventCount > 0) {
+  if (!cloud.migrationComplete) {
+    if (!window.SVL_FIREBASE.isAdmin) {
+      if (hadLocalData) {
+        try {
+          localStorage.setItem("svl_finance_user_local_backup", JSON.stringify(local));
+        } catch (_) {}
+      }
+      baseline = clone(emptyState());
+      cloudReady = false;
+      notify("Admin must initialize the shared cloud database before user sync can begin.");
+      return;
+    }
+    // The marker makes first-time migration recoverable if the connection drops midway.
+    if (hadLocalData) await seedLocalData(local);
+    await appendEvent("migration.complete", "initial", { version: 1 });
+    const initialized = await readCloudState();
+    baseline = clone(initialized.state);
+    appBridge.applyRemoteState(initialized.state);
+  } else {
     if (hadLocalData) {
       try {
         localStorage.setItem("svl_finance_pre_cloud_sync_backup", JSON.stringify(local));
       } catch (_) {}
     }
-    baseline = clone(cloudState);
-    appBridge.applyRemoteState(cloudState);
-  } else if (eventCount === 0 && hadLocalData && !window.SVL_FIREBASE.isAdmin) {
-    // Do not let a normal user's device-local records overwrite or seed the shared cloud.
-    // Preserve a recovery copy and wait for the Admin to initialize the shared dataset.
-    try {
-      localStorage.setItem("svl_finance_user_local_backup", JSON.stringify(local));
-    } catch (_) {}
-    baseline = clone(emptyState());
-    cloudReady = false;
-    notify("Cloud database is empty. Admin must sign in first to initialize shared records.");
-    return;
-  } else {
-    const blank = emptyState();
-    baseline = clone(blank);
-    appBridge.applyRemoteState(blank);
+    baseline = clone(cloud.state);
+    appBridge.applyRemoteState(cloud.state);
   }
   cloudReady = true;
   document.body.dataset.svlRole = window.SVL_FIREBASE.isAdmin ? "admin" : "user";
