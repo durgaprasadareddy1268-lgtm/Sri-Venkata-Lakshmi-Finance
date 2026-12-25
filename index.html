@@ -2088,7 +2088,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
           renderDashboard();
         });
 
-        ['loan-search-input', 'loan-day-filter', 'loan-plan-filter', 'loan-status-filter'].forEach((id) => {
+        ['loan-search-input', 'loan-area-filter', 'loan-day-filter', 'loan-plan-filter', 'loan-status-filter'].forEach((id) => {
           document.getElementById(id).addEventListener('input', renderLoansTable);
           document.getElementById(id).addEventListener('change', renderLoansTable);
         });
