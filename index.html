@@ -1087,7 +1087,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
 
       function switchTab(tab) {
         state.activeTab = tab;
-        ['dashboard', 'loans', 'areas', 'dayend', 'reports'].forEach((t) => {
+        ['dashboard', 'loans', 'dayend', 'reports'].forEach((t) => {
           document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         });
         document.querySelectorAll('.nav-tab').forEach((btn) => {
