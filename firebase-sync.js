@@ -7,7 +7,7 @@ import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, collection, getDocs, addDoc, serverTimestamp
+  getFirestore, doc, getDoc, collection, getDocs, setDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -138,13 +138,25 @@ async function readCloudState() {
 }
 
 async function appendEvent(type, recordId, payload) {
-  await addDoc(eventsRef, {
+  const eventData = {
     type,
     recordId: String(recordId),
     payload: clone(payload),
     createdBy: auth.currentUser.uid,
     createdAt: serverTimestamp()
-  });
+  };
+
+  // Allocate a fresh event ID and verify it is unused before writing.
+  // This avoids a create-only ALREADY_EXISTS failure without overwriting
+  // any existing event or changing the append-only event history.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const eventRef = doc(eventsRef);
+    const existing = await getDoc(eventRef);
+    if (existing.exists()) continue;
+    await setDoc(eventRef, eventData);
+    return eventRef.id;
+  }
+  throw new Error("Could not allocate a unique Cloud event ID after 5 attempts.");
 }
 
 async function seedLocalData(local) {
