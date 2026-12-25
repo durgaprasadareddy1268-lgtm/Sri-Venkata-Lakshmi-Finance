@@ -29,6 +29,17 @@ let baseline = emptyState();
 let cloudReady = false;
 let syncQueue = Promise.resolve();
 
+function showFirebaseDiagnostics(details) {
+  let panel = document.getElementById("svl-firebase-diagnostics");
+  if (!panel) {
+    panel = document.createElement("pre");
+    panel.id = "svl-firebase-diagnostics";
+    panel.style.cssText = "position:fixed;left:10px;right:10px;bottom:86px;z-index:99999;max-height:34vh;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#102a43;color:#fff;padding:12px;border-radius:12px;font:12px/1.45 monospace;box-shadow:0 8px 24px #0004";
+    document.body.appendChild(panel);
+  }
+  panel.textContent = "SVL FIREBASE DIAGNOSTICS\\n" + details;
+}
+
 function notify(message) {
   const toast = document.getElementById("toast");
   if (toast) {
@@ -257,6 +268,14 @@ async function initializeCloud(user) {
   const local = appBridge.getState();
   const hadLocalData = appBridge.hasSavedLocalData();
   const cloud = await readCloudState();
+  showFirebaseDiagnostics([
+    "UID suffix: " + String(user.uid || "").slice(-6),
+    "Admin flag: " + Boolean(window.SVL_FIREBASE.isAdmin),
+    "Admin document: checked",
+    "Cloud events: " + cloud.eventCount,
+    "Migration complete: " + cloud.migrationComplete,
+    "Local saved data: " + hadLocalData
+  ].join("\\n"));
 
   if (!cloud.migrationComplete) {
     if (!window.SVL_FIREBASE.isAdmin) {
@@ -267,7 +286,8 @@ async function initializeCloud(user) {
       }
       baseline = clone(emptyState());
       cloudReady = false;
-      notify("Admin must initialize the shared cloud database before user sync can begin.");
+      showFirebaseDiagnostics("STATUS: BLOCKED\\nAdmin document was not recognized as admin.\\nUID suffix: " + String(user.uid || "").slice(-6) + "\\nAdmin flag: false\\nCloud events: " + cloud.eventCount);
+      notify("Admin account not recognized. Cloud migration has not started.");
       return;
     }
     // The marker makes first-time migration recoverable if the connection drops midway.
@@ -302,6 +322,7 @@ async function initializeCloud(user) {
     }
   }
   cloudReady = true;
+  showFirebaseDiagnostics("STATUS: CONNECTED\\nAdmin flag: " + Boolean(window.SVL_FIREBASE.isAdmin) + "\\nCloud sync ready: " + cloudReady);
   document.body.dataset.svlRole = window.SVL_FIREBASE.isAdmin ? "admin" : "user";
   applyRoleRestrictions();
   notify(window.SVL_FIREBASE.isAdmin ? "Admin login • Cloud connected ✓" : "User login • Cloud connected ✓");
@@ -417,11 +438,20 @@ onAuthStateChanged(auth, async (user) => {
   window.SVL_FIREBASE.user = user;
   try {
     const adminDoc = await getDoc(doc(db, "admins", user.uid));
-    window.SVL_FIREBASE.isAdmin = adminDoc.exists() && adminDoc.data().role === "admin";
+    const adminRole = adminDoc.exists() ? adminDoc.data().role : null;
+    window.SVL_FIREBASE.isAdmin = adminDoc.exists() && adminRole === "admin";
+    showFirebaseDiagnostics([
+      "AUTH: signed in",
+      "UID suffix: " + String(user.uid || "").slice(-6),
+      "Admin document exists: " + adminDoc.exists(),
+      "Admin role value: " + String(adminRole),
+      "Admin flag: " + Boolean(window.SVL_FIREBASE.isAdmin)
+    ].join("\\n"));
     await initializeCloud(user);
     overlay.classList.add("hidden");
   } catch (error) {
     console.error("SVL Firebase initialization failed:", error);
+    showFirebaseDiagnostics("STATUS: INITIALIZATION FAILED\\n" + String(error?.code || "no error code") + "\\n" + String(error?.message || error));
     const errorBox = document.getElementById("svl-login-error");
     if (errorBox) {
       errorBox.textContent = "Cloud connection failed. Firestore Security Rules may not be published or Admin UID may not match. Contact the app Admin.";
