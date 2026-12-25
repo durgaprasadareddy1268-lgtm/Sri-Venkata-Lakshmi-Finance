@@ -24,7 +24,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const eventsRef = collection(db, "appEvents");
 const clone = (value) => JSON.parse(JSON.stringify(value ?? null));
-const emptyState = () => ({ lang: "en", overdueDailyRate: 10, loans: [], openingBalances: {}, expenses: [] });
+const emptyState = () => ({ lang: "en", overdueDailyRate: 10, areas: [], loans: [], openingBalances: {}, expenses: [] });
 let baseline = emptyState();
 let cloudReady = false;
 let syncQueue = Promise.resolve();
@@ -112,7 +112,8 @@ function applyEvent(state, event) {
   } else if (type === "openingBalance.deleted") {
     delete state.openingBalances[recordId];
   } else if (type === "settings.updated") {
-    state.overdueDailyRate = Number(payload.overdueDailyRate) || 0;
+    if (payload.overdueDailyRate !== undefined) state.overdueDailyRate = Number(payload.overdueDailyRate) || 0;
+    if (Array.isArray(payload.areas)) state.areas = clone(payload.areas);
   }
 }
 
@@ -173,7 +174,8 @@ async function seedLocalData(local) {
     await appendEvent("openingBalance.created", date, { date, amount });
   }
   await appendEvent("settings.updated", "app", {
-    overdueDailyRate: Number(local.overdueDailyRate) || 10
+    overdueDailyRate: Number(local.overdueDailyRate) || 10,
+    areas: Array.isArray(local.areas) ? local.areas : []
   });
 }
 
@@ -248,11 +250,11 @@ function buildEvents(previous, current, isAdmin) {
     }
   }
 
-  if (Number(previous.overdueDailyRate) !== Number(current.overdueDailyRate)) {
-    if (!isAdmin) throw new Error("Overdue Rate ను Admin మాత్రమే మార్చగలరు.");
-    output.push(["settings.updated", "app", {
-      overdueDailyRate: Number(current.overdueDailyRate) || 0
-    }]);
+  const rateChanged = Number(previous.overdueDailyRate) !== Number(current.overdueDailyRate);
+  const areasChanged = !same(previous.areas || [], current.areas || []);
+  if (rateChanged || areasChanged) {
+    if (!isAdmin) throw new Error("Area names / Overdue Rate ను Admin మాత్రమే మార్చగలరు.");
+    output.push(["settings.updated", "app", { overdueDailyRate: Number(current.overdueDailyRate) || 0, areas: clone(current.areas || []) }]);
   }
   return output;
 }
