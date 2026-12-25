@@ -451,7 +451,11 @@ function ensureLoginModal() {
 window.SVL_FIREBASE = {
   user: null,
   isAdmin: false,
-  async logout() { await signOut(auth); },
+  async logout() {
+    // Finish any queued cloud writes before ending the authenticated session.
+    await syncQueue;
+    await signOut(auth);
+  },
   queueSync() {
     if (!cloudReady) return syncQueue;
     const snapshot = window.SVL_APP.getState();
@@ -468,6 +472,22 @@ window.SVL_FIREBASE = {
     window.SVL_APP.applyRemoteState(state);
   }
 };
+
+// Keep logout available on every authenticated screen.
+document.addEventListener("click", async (event) => {
+  const button = event.target.closest("#svl-logout-btn");
+  if (!button) return;
+  button.disabled = true;
+  button.textContent = "Saving…";
+  try {
+    await window.SVL_FIREBASE.logout();
+  } catch (error) {
+    console.error("SVL logout failed:", error);
+    notify("Logout failed. Please try again.");
+    button.disabled = false;
+    button.textContent = "Logout";
+  }
+});
 
 onAuthStateChanged(auth, async (user) => {
   ensureLoginModal();
