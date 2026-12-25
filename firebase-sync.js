@@ -31,14 +31,9 @@ let syncQueue = Promise.resolve();
 let authStateVersion = 0;
 
 function showFirebaseDiagnostics(details) {
-  let panel = document.getElementById("svl-firebase-diagnostics");
-  if (!panel) {
-    panel = document.createElement("pre");
-    panel.id = "svl-firebase-diagnostics";
-    panel.style.cssText = "position:fixed;left:10px;right:10px;bottom:86px;z-index:99999;max-height:34vh;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#102a43;color:#fff;padding:12px;border-radius:12px;font:12px/1.45 monospace;box-shadow:0 8px 24px #0004";
-    document.body.appendChild(panel);
-  }
-  panel.textContent = "SVL FIREBASE DIAGNOSTICS\\n" + details;
+  // Keep diagnostics out of the customer-facing UI; they obstruct forms on mobile.
+  document.getElementById("svl-firebase-diagnostics")?.remove();
+  console.info("[SVL Firebase Diagnostics]", details);
 }
 
 function notify(message) {
