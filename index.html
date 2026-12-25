@@ -1333,7 +1333,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
         box.innerHTML=html||'<p class="text-sm text-slate-500 text-center py-4">No areas created yet. Admin can add an area.</p>';
         box.querySelectorAll('[data-area-rename]').forEach(btn=>btn.addEventListener('click',()=>{const a=state.areas.find(x=>x.id===btn.dataset.areaRename);const n=window.prompt('Area name',a.name);if(n===null)return;const v=n.trim();if(!v)return showToast('Enter an area name.');if(state.areas.some(x=>x.id!==a.id&&x.name.toLowerCase()===v.toLowerCase()))return showToast('Area already exists.');a.name=v;saveState();renderAreas();}));
         box.querySelectorAll('[data-area-remove]').forEach(btn=>btn.addEventListener('click',()=>{const a=state.areas.find(x=>x.id===btn.dataset.areaRemove);if(!window.confirm('Delete '+a.name+'? Customers become Unassigned; financial records remain.'))return;state.areas=state.areas.filter(x=>x.id!==a.id);state.loans.forEach(l=>{if(l.areaId===a.id)l.areaId='';});saveState();renderAreas();}));
-        box.querySelectorAll('[data-area-customer]').forEach(sel=>sel.addEventListener('change',()=>{const l=state.loans.find(x=>x.id===sel.dataset.areaCustomer);if(!l)return;l.areaId=sel.value||'';saveState();renderAreas();}));
+        box.querySelectorAll('[data-area-customer]').forEach(sel=>sel.addEventListener('change',()=>{const l=state.loans.find(x=>x.id===sel.dataset.areaCustomer);if(!l)return;l.areaId=sel.value||'';saveState();renderAreas();renderLoansTable();}));
       }
 
       function renderLoansTable() {
@@ -1802,7 +1802,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
           btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
         });
 
-        document.getElementById('add-area-btn').addEventListener('click',()=>{const n=window.prompt('Enter area name:');if(n===null)return;const v=n.trim();if(!v)return showToast('Enter an area name.');if(state.areas.some(a=>a.name.toLowerCase()===v.toLowerCase()))return showToast('Area already exists.');state.areas.push({id:'A-'+Date.now().toString(36),name:v});saveState();renderAreas();});
+        document.getElementById('add-area-btn').addEventListener('click',()=>{const n=window.prompt('Enter area name:');if(n===null)return;const v=n.trim();if(!v)return showToast('Enter an area name.');if(state.areas.some(a=>a.name.toLowerCase()===v.toLowerCase()))return showToast('Area already exists.');state.areas.push({id:'A-'+Date.now().toString(36),name:v});saveState();renderAreas();renderLoansTable();});
         document.getElementById('home-quick-collect').addEventListener('click', () => openPaymentModal());
         document.getElementById('home-quick-entry').addEventListener('click', () => {
           document.getElementById('open-new-loan-btn').click();
