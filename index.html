@@ -219,6 +219,7 @@
           <i data-lucide="users" class="w-4 h-4"></i>
           <span data-i18n="tabLoans">Weekly Register</span>
         </button>
+        <button type="button" data-tab="areas" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-2"><i data-lucide="map-pin" class="w-4 h-4"></i><span>Areas</span></button>
         <button type="button" data-tab="dayend" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-2">
           <i data-lucide="calendar-check" class="w-4 h-4"></i>
           <span data-i18n="tabDayEnd">Day-End Collection</span>
@@ -392,6 +393,8 @@
     </section>
 
     <!-- TAB 3: DAY-END COLLECTION -->
+    <section id="view-areas" class="hidden space-y-5"><div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="flex items-center justify-between gap-3 mb-4"><div><h2 class="text-lg font-extrabold">Collection Areas</h2><p class="text-xs text-slate-500">Create custom sections and assign each customer to one area.</p></div><button id="add-area-btn" type="button" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-sm font-bold">+ Add Area</button></div><p id="area-admin-note" class="hidden text-xs text-amber-700 bg-amber-50 rounded-lg p-3 mb-3">Only Admin can manage areas and move existing customers.</p><div id="areas-list" class="space-y-3"></div></div></section>
+
     <section id="view-dayend" class="hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -568,6 +571,7 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Collection Area</label><select id="nl-area" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white"><option value="">Unassigned</option></select></div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Entry Date *</label>
             <input id="nl-entry-date" type="date" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600" />
@@ -756,7 +760,7 @@
   </div>
 
   <!-- MOBILE BOTTOM NAVIGATION -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-4 h-16 shadow-lg" aria-label="Mobile Navigation">
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-5 h-16 shadow-lg" aria-label="Mobile Navigation">
     <button type="button" data-tab="dashboard" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-teal-700 font-semibold">
       <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
       <span class="text-[11px]">Home</span>
@@ -765,6 +769,7 @@
       <i data-lucide="users" class="w-5 h-5"></i>
       <span class="text-[11px]">Register</span>
     </button>
+    <button type="button" data-tab="areas" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium"><i data-lucide="map-pin" class="w-5 h-5"></i><span class="text-[11px]">Areas</span></button>
     <button type="button" data-tab="dayend" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
       <i data-lucide="calendar-check" class="w-5 h-5"></i>
       <span class="text-[11px]">Day-End</span>
@@ -951,6 +956,7 @@
         activeTab: 'dashboard',
         dayEndFilter: 'paid',
         overdueDailyRate: 10,
+        areas: [],
         loans: [],
         openingBalances: {},
         expenses: [],
@@ -971,6 +977,7 @@
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed.loans)) {
               state.loans = parsed.loans;
+              state.areas = Array.isArray(parsed.areas) ? parsed.areas : [];
               state.openingBalances = parsed.openingBalances && typeof parsed.openingBalances === 'object' ? parsed.openingBalances : {};
               state.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
               state.overdueDailyRate = typeof parsed.overdueDailyRate === 'number' ? parsed.overdueDailyRate : 10;
@@ -996,7 +1003,7 @@
 
       function saveState() {
         try {
-          const payload = JSON.stringify({ lang: state.lang, overdueDailyRate: state.overdueDailyRate, loans: state.loans, openingBalances: state.openingBalances, expenses: state.expenses });
+          const payload = JSON.stringify({ lang: state.lang, overdueDailyRate: state.overdueDailyRate, areas: state.areas, loans: state.loans, openingBalances: state.openingBalances, expenses: state.expenses });
           localStorage.setItem(STORAGE_KEY, payload);
           lastSavedAt = Date.now();
           if (!applyingRemoteState && window.SVL_FIREBASE && window.SVL_FIREBASE.user) {
@@ -1081,7 +1088,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
 
       function switchTab(tab) {
         state.activeTab = tab;
-        ['dashboard', 'loans', 'dayend', 'reports'].forEach((t) => {
+        ['dashboard', 'loans', 'areas', 'dayend', 'reports'].forEach((t) => {
           document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         });
         document.querySelectorAll('.nav-tab').forEach((btn) => {
@@ -1100,6 +1107,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
         window.scrollTo({ top: 0, behavior: 'smooth' });
         if (tab === 'dashboard') renderDashboard();
         if (tab === 'loans') renderLoansTable();
+        if (tab === 'areas') renderAreas();
         if (tab === 'dayend') renderDayEnd();
         if (tab === 'reports') renderReports();
       }
@@ -1298,6 +1306,33 @@ Total Due: ${formatINR(od.totalWithExtra)}
             </div>`;
           })
           .join('');
+      }
+
+      function renderAreaSelect(selected) {
+        const el=document.getElementById('nl-area'); if(!el)return;
+        el.innerHTML='<option value="">Unassigned</option>'+state.areas.map(a=>'<option value="'+escapeHtml(a.id)+'">'+escapeHtml(a.name)+'</option>').join('');
+        el.value=state.areas.some(a=>a.id===selected)?selected:'';
+      }
+      function renderAreas() {
+        const box=document.getElementById('areas-list'); if(!box)return;
+        const admin=document.body.dataset.svlRole==='admin';
+        document.getElementById('add-area-btn').classList.toggle('hidden',!admin);
+        document.getElementById('area-admin-note').classList.toggle('hidden',admin);
+        let html='';
+        state.areas.forEach(area=>{
+          const list=state.loans.filter(l=>l.areaId===area.id);
+          const pending=list.reduce((n,l)=>n+Math.max(0,(Number(l.totalPayable)||0)-(Number(l.paid)||0)),0);
+          html+='<div class="rounded-xl border border-slate-200 overflow-hidden"><div class="p-3 bg-slate-50 flex justify-between items-center gap-2"><div><b>'+escapeHtml(area.name)+'</b><p class="text-xs text-slate-500">'+list.length+' customers · Pending '+formatINR(pending)+'</p></div>'+(admin?'<div class="flex gap-2"><button data-area-rename="'+escapeHtml(area.id)+'" class="text-xs border rounded-lg px-2 py-1">Rename</button><button data-area-remove="'+escapeHtml(area.id)+'" class="text-xs border border-rose-200 text-rose-700 rounded-lg px-2 py-1">Delete</button></div>':'')+'</div>';
+          if(!list.length)html+='<p class="p-3 text-xs text-slate-400">No customers assigned.</p>';
+          list.forEach(l=>{html+='<div class="p-3 border-t flex justify-between items-center gap-2"><div><b class="text-sm">#'+escapeHtml(l.sno)+' · '+escapeHtml(l.name)+'</b><p class="text-xs text-slate-500">'+escapeHtml(l.phone||'')+' · Balance '+formatINR((Number(l.totalPayable)||0)-(Number(l.paid)||0))+'</p></div>'+(admin?'<select data-area-customer="'+escapeHtml(l.id)+'" class="text-xs rounded-lg border p-2">'+state.areas.map(a=>'<option value="'+escapeHtml(a.id)+'" '+(a.id===area.id?'selected':'')+'>'+escapeHtml(a.name)+'</option>').join('')+'<option value="">Unassigned</option></select>':'')+'</div>';});
+          html+='</div>';
+        });
+        const un=state.loans.filter(l=>!l.areaId||!state.areas.some(a=>a.id===l.areaId));
+        if(un.length){html+='<div class="rounded-xl border border-dashed border-amber-300 p-3"><b class="text-sm text-amber-800">Unassigned Customers ('+un.length+')</b>';un.forEach(l=>{html+='<div class="py-2 border-t flex justify-between items-center gap-2"><span class="text-sm">#'+escapeHtml(l.sno)+' · '+escapeHtml(l.name)+'</span>'+(admin?'<select data-area-customer="'+escapeHtml(l.id)+'" class="text-xs rounded-lg border p-2"><option value="">Unassigned</option>'+state.areas.map(a=>'<option value="'+escapeHtml(a.id)+'">'+escapeHtml(a.name)+'</option>').join('')+'</select>':'')+'</div>';});html+='</div>';}
+        box.innerHTML=html||'<p class="text-sm text-slate-500 text-center py-8">No areas yet. Admin can add an area.</p>';
+        box.querySelectorAll('[data-area-rename]').forEach(btn=>btn.addEventListener('click',()=>{const a=state.areas.find(x=>x.id===btn.dataset.areaRename);const n=window.prompt('Area name',a.name);if(n===null)return;const v=n.trim();if(!v)return showToast('Enter an area name.');if(state.areas.some(x=>x.id!==a.id&&x.name.toLowerCase()===v.toLowerCase()))return showToast('Area already exists.');a.name=v;saveState();renderAreas();}));
+        box.querySelectorAll('[data-area-remove]').forEach(btn=>btn.addEventListener('click',()=>{const a=state.areas.find(x=>x.id===btn.dataset.areaRemove);if(!window.confirm('Delete '+a.name+'? Customers become Unassigned; financial records remain.'))return;state.areas=state.areas.filter(x=>x.id!==a.id);state.loans.forEach(l=>{if(l.areaId===a.id)l.areaId='';});saveState();renderAreas();}));
+        box.querySelectorAll('[data-area-customer]').forEach(sel=>sel.addEventListener('change',()=>{const l=state.loans.find(x=>x.id===sel.dataset.areaCustomer);if(!l)return;l.areaId=sel.value||'';saveState();renderAreas();}));
       }
 
       function renderLoansTable() {
@@ -1762,6 +1797,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
           btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
         });
 
+        document.getElementById('add-area-btn').addEventListener('click',()=>{const n=window.prompt('Enter area name:');if(n===null)return;const v=n.trim();if(!v)return showToast('Enter an area name.');if(state.areas.some(a=>a.name.toLowerCase()===v.toLowerCase()))return showToast('Area already exists.');state.areas.push({id:'A-'+Date.now().toString(36),name:v});saveState();renderAreas();});
         document.getElementById('home-quick-collect').addEventListener('click', () => openPaymentModal());
         document.getElementById('home-quick-entry').addEventListener('click', () => {
           document.getElementById('open-new-loan-btn').click();
@@ -1799,6 +1835,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
           document.getElementById('nl-modal-title').textContent = 'New Customer Entry';
           document.getElementById('new-loan-form').reset();
           document.getElementById('nl-face').value = 1000;
+          renderAreaSelect('');
           const maxSno = state.loans.reduce((m, l) => Math.max(m, Number(l.sno) || 0), 0);
           document.getElementById('nl-sno').value = maxSno + 1;
           const t = todayISO();
@@ -1818,6 +1855,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
           document.getElementById('nl-sno').value = loan.sno;
           document.getElementById('nl-name').value = loan.name;
           document.getElementById('nl-phone').value = loan.phone || '';
+          renderAreaSelect(loan.areaId || '');
           document.getElementById('nl-plan').value = loan.plan || '12w';
           document.getElementById('nl-entry-date').value = loan.entryDate || todayISO();
           document.getElementById('nl-due-date').value = loan.dueDate || todayISO();
@@ -1853,6 +1891,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
               existing.phone = document.getElementById('nl-phone').value.trim();
               existing.plan = document.getElementById('nl-plan').value;
               existing.collectionDay = document.getElementById('nl-day').value || 'Monday';
+              existing.areaId = document.getElementById('nl-area').value || '';
               existing.entryDate = document.getElementById('nl-entry-date').value || todayISO();
               existing.dueDate = document.getElementById('nl-due-date').value || todayISO();
               existing.faceAmount = Number(document.getElementById('nl-face').value) || 1000;
@@ -1880,6 +1919,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
             phone: document.getElementById('nl-phone').value.trim(),
             plan: document.getElementById('nl-plan').value,
             collectionDay: document.getElementById('nl-day').value || 'Monday',
+            areaId: document.getElementById('nl-area').value || '',
             entryDate: document.getElementById('nl-entry-date').value || todayISO(),
             dueDate: document.getElementById('nl-due-date').value || todayISO(),
             faceAmount: Number(document.getElementById('nl-face').value) || 1000,
@@ -2117,7 +2157,8 @@ Total Due: ${formatINR(od.totalWithExtra)}
             overdueDailyRate: state.overdueDailyRate,
             loans: state.loans,
             openingBalances: state.openingBalances,
-            expenses: state.expenses
+            expenses: state.expenses,
+            areas: state.areas
           }, null, 2);
         }
 
@@ -2138,6 +2179,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
           }
 
           state.loans = parsed.loans;
+          state.areas = Array.isArray(parsed.areas) ? parsed.areas : [];
           state.openingBalances = parsed.openingBalances || {};
           state.expenses = parsed.expenses || [];
           state.overdueDailyRate = typeof parsed.overdueDailyRate === 'number' ? parsed.overdueDailyRate : 10;
@@ -2256,7 +2298,8 @@ Total Due: ${formatINR(od.totalWithExtra)}
           overdueDailyRate: state.overdueDailyRate,
           loans: state.loans,
           openingBalances: state.openingBalances,
-          expenses: state.expenses
+          expenses: state.expenses,
+          areas: state.areas
         })),
         hasSavedLocalData: () => hadSavedLocalData,
         applyRemoteState: (remote) => {
@@ -2267,9 +2310,11 @@ Total Due: ${formatINR(od.totalWithExtra)}
             state.loans = Array.isArray(remote.loans) ? remote.loans : [];
             state.openingBalances = remote.openingBalances && typeof remote.openingBalances === 'object' ? remote.openingBalances : {};
             state.expenses = Array.isArray(remote.expenses) ? remote.expenses : [];
+            state.areas = Array.isArray(remote.areas) ? remote.areas : [];
             localStorage.setItem(STORAGE_KEY, JSON.stringify({
               lang: state.lang,
               overdueDailyRate: state.overdueDailyRate,
+              areas: state.areas,
               loans: state.loans,
               openingBalances: state.openingBalances,
               expenses: state.expenses
@@ -2278,6 +2323,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
             applyLanguage();
             renderDashboard();
             renderLoansTable();
+            renderAreas();
             renderDayEnd();
             renderReports();
             hadSavedLocalData = true;
