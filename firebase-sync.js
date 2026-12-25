@@ -314,9 +314,11 @@ async function initializeCloud(user, stateVersion) {
   } else {
     const cloudHasBusinessData = cloud.state.loans.length > 0
       || cloud.state.expenses.length > 0
+      || (cloud.state.areas || []).length > 0
       || Object.keys(cloud.state.openingBalances || {}).length > 0;
     const localHasBusinessData = (local.loans || []).length > 0
       || (local.expenses || []).length > 0
+      || (local.areas || []).length > 0
       || Object.keys(local.openingBalances || {}).length > 0;
 
     // If an empty APK/browser initialized the marker first, allow the Admin's
