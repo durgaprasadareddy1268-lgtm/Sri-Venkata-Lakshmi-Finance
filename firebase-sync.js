@@ -4,7 +4,7 @@
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+  getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, collection, getDocs, setDoc, serverTimestamp
@@ -387,11 +387,44 @@ function ensureLoginModal() {
           <input id="svl-login-email" type="email" required placeholder="name@gmail.com" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl" /></div>
         <div><label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
           <input id="svl-login-password" type="password" required placeholder="••••••••" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl" /></div>
+        <div class="text-right"><button id="svl-reset-password" type="button" class="text-xs font-semibold text-teal-700 hover:underline">Forgot Password? / Reset Password</button></div>
         <p id="svl-login-error" class="text-xs text-rose-600 hidden"></p>
         <button id="svl-login-btn" type="submit" class="w-full py-2.5 rounded-xl bg-teal-700 text-white font-bold text-sm">Login</button>
       </form>
     </div>`;
   document.body.appendChild(overlay);
+  document.getElementById("svl-reset-password").addEventListener("click", async () => {
+    const emailInput = document.getElementById("svl-login-email");
+    const errorBox = document.getElementById("svl-login-error");
+    const email = emailInput.value.trim();
+    errorBox.classList.add("hidden");
+    if (!email) {
+      errorBox.textContent = "Enter your registered email address first.";
+      errorBox.classList.remove("hidden");
+      emailInput.focus();
+      return;
+    }
+    const resetButton = document.getElementById("svl-reset-password");
+    resetButton.disabled = true;
+    resetButton.textContent = "Sending reset link…";
+    try {
+      await sendPasswordResetEmail(auth, email);
+      errorBox.textContent = "If this email is registered, a password reset link has been sent. Check your inbox and spam folder.";
+      errorBox.classList.remove("hidden");
+      errorBox.classList.remove("text-rose-600");
+      errorBox.classList.add("text-emerald-700");
+    } catch (error) {
+      errorBox.textContent = error.code === "auth/invalid-email"
+        ? "Please enter a valid email address."
+        : "Could not send the reset email. Check Firebase Authentication email settings and try again.";
+      errorBox.classList.remove("hidden");
+      errorBox.classList.remove("text-emerald-700");
+      errorBox.classList.add("text-rose-600");
+    } finally {
+      resetButton.disabled = false;
+      resetButton.textContent = "Forgot Password? / Reset Password";
+    }
+  });
   document.getElementById("svl-login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = document.getElementById("svl-login-btn");
