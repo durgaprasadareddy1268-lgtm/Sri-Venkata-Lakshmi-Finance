@@ -452,8 +452,8 @@ window.SVL_FIREBASE = {
   user: null,
   isAdmin: false,
   async logout() {
-    // Finish any queued cloud writes before ending the authenticated session.
-    await syncQueue;
+    // Sign out immediately; a stalled background sync must never trap the user in the app.
+    cloudReady = false;
     await signOut(auth);
   },
   queueSync() {
@@ -475,7 +475,8 @@ window.SVL_FIREBASE = {
 
 // Keep logout available on every authenticated screen.
 document.addEventListener("click", async (event) => {
-  const button = event.target.closest("#svl-logout-btn");
+  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+  const button = target?.closest("#svl-logout-btn");
   if (!button) return;
   button.disabled = true;
   button.textContent = "Saving…";
