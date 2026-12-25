@@ -28,6 +28,7 @@ const emptyState = () => ({ lang: "en", overdueDailyRate: 10, loans: [], opening
 let baseline = emptyState();
 let cloudReady = false;
 let syncQueue = Promise.resolve();
+let authStateVersion = 0;
 
 function showFirebaseDiagnostics(details) {
   let panel = document.getElementById("svl-firebase-diagnostics");
@@ -273,13 +274,15 @@ async function syncSnapshot(snapshot) {
   if (events.length) notify("Cloud sync complete ✓");
 }
 
-async function initializeCloud(user) {
+async function initializeCloud(user, stateVersion) {
+  const isCurrentSession = () => stateVersion === authStateVersion && auth.currentUser?.uid === user.uid;
   const appBridge = window.SVL_APP;
   if (!appBridge) throw new Error("App bridge not ready. Please reload the app.");
   cloudReady = false;
   const local = appBridge.getState();
   const hadLocalData = appBridge.hasSavedLocalData();
   const cloud = await readCloudState();
+  if (!isCurrentSession()) return;
   showFirebaseDiagnostics([
     "UID suffix: " + String(user.uid || "").slice(-6),
     "Admin flag: " + Boolean(window.SVL_FIREBASE.isAdmin),
@@ -304,8 +307,11 @@ async function initializeCloud(user) {
     }
     // The marker makes first-time migration recoverable if the connection drops midway.
     if (hadLocalData) await seedLocalData(local);
+    if (!isCurrentSession()) return;
     await appendEvent("migration.complete", "initial", { version: 1 });
+    if (!isCurrentSession()) return;
     const initialized = await readCloudState();
+    if (!isCurrentSession()) return;
     baseline = clone(initialized.state);
     appBridge.applyRemoteState(initialized.state);
   } else {
@@ -320,7 +326,9 @@ async function initializeCloud(user) {
     // original browser data to be imported later, but only while cloud is still empty.
     if (window.SVL_FIREBASE.isAdmin && hadLocalData && localHasBusinessData && !cloudHasBusinessData) {
       await seedLocalData(local);
+      if (!isCurrentSession()) return;
       const imported = await readCloudState();
+      if (!isCurrentSession()) return;
       baseline = clone(imported.state);
       appBridge.applyRemoteState(imported.state);
     } else {
@@ -333,6 +341,7 @@ async function initializeCloud(user) {
       appBridge.applyRemoteState(cloud.state);
     }
   }
+  if (!isCurrentSession()) return;
   cloudReady = true;
   showFirebaseDiagnostics("STATUS: CONNECTED\\nAdmin flag: " + Boolean(window.SVL_FIREBASE.isAdmin) + "\\nCloud sync ready: " + cloudReady);
   document.body.dataset.svlRole = window.SVL_FIREBASE.isAdmin ? "admin" : "user";
@@ -481,12 +490,20 @@ function bindLogoutButton() {
   button.addEventListener("click", async (event) => {
     event.preventDefault();
     event.stopPropagation();
+    if (!auth.currentUser) return;
     button.disabled = true;
     button.textContent = "Signing out…";
+    cloudReady = false;
+    window.SVL_FIREBASE.user = null;
+    window.SVL_FIREBASE.isAdmin = false;
+    delete document.body.dataset.svlRole;
+    const overlay = document.getElementById("svl-auth-overlay");
+    if (overlay) overlay.classList.remove("hidden");
+    showFirebaseDiagnostics("STATUS: SIGNING OUT");
     try {
-      cloudReady = false;
       await signOut(auth);
-      button.textContent = "Logged out";
+      button.textContent = "Logout";
+      button.disabled = false;
     } catch (error) {
       console.error("SVL logout failed:", error);
       notify("Logout failed: " + (error?.code || error?.message || "Please try again."));
@@ -498,6 +515,7 @@ function bindLogoutButton() {
 bindLogoutButton();
 
 onAuthStateChanged(auth, async (user) => {
+  const stateVersion = ++authStateVersion;
   ensureLoginModal();
   const overlay = document.getElementById("svl-auth-overlay");
   if (!user) {
@@ -511,6 +529,7 @@ onAuthStateChanged(auth, async (user) => {
   window.SVL_FIREBASE.user = user;
   try {
     const adminDoc = await getDoc(doc(db, "admins", user.uid));
+    if (stateVersion !== authStateVersion || auth.currentUser?.uid !== user.uid) return;
     const adminRole = adminDoc.exists() ? adminDoc.data().role : null;
     window.SVL_FIREBASE.isAdmin = adminDoc.exists() && adminRole === "admin";
     showFirebaseDiagnostics([
@@ -520,7 +539,8 @@ onAuthStateChanged(auth, async (user) => {
       "Admin role value: " + String(adminRole),
       "Admin flag: " + Boolean(window.SVL_FIREBASE.isAdmin)
     ].join("\\n"));
-    await initializeCloud(user);
+    await initializeCloud(user, stateVersion);
+    if (stateVersion !== authStateVersion || auth.currentUser?.uid !== user.uid) return;
     overlay.classList.add("hidden");
   } catch (error) {
     console.error("SVL Firebase initialization failed:", error);
