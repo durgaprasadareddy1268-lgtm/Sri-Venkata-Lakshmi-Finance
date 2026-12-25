@@ -1346,11 +1346,13 @@ Total Due: ${formatINR(od.totalWithExtra)}
         const statusF = document.getElementById('loan-status-filter').value;
 
         const filtered = state.loans.filter((l) => {
+          const areaName = (state.areas.find(a => a.id === l.areaId) || {}).name || '';
           const matchQ =
             !q ||
             String(l.sno).includes(q) ||
-            l.name.toLowerCase().includes(q) ||
-            (l.phone || '').toLowerCase().includes(q);
+            (l.name || '').toLowerCase().includes(q) ||
+            (l.phone || '').toLowerCase().includes(q) ||
+            areaName.toLowerCase().includes(q);
           const matchArea = areaF === 'all' || (l.areaId || '') === areaF;
           const matchDay = dayF === 'all' || (l.collectionDay || 'Monday') === dayF;
           const matchPlan = planF === 'all' || l.plan === planF;
