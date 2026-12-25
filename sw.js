@@ -1,4 +1,4 @@
-const CACHE_NAME = "svl-finance-pwa-v2";
+const CACHE_NAME = "svl-finance-pwa-v3";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -37,6 +37,20 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
+
+  // Always refresh executable app code so bug-fix releases are not stuck behind an old cached module.
+  if (url.pathname.endsWith(".js")) {
+    event.respondWith(
+      fetch(event.request, { cache: "no-store" }).then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      }).catch(() => caches.match(event.request))
     );
     return;
   }
