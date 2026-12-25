@@ -473,22 +473,29 @@ window.SVL_FIREBASE = {
   }
 };
 
-// Keep logout available on every authenticated screen.
-document.addEventListener("click", async (event) => {
-  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
-  const button = target?.closest("#svl-logout-btn");
-  if (!button) return;
-  button.disabled = true;
-  button.textContent = "Saving…";
-  try {
-    await window.SVL_FIREBASE.logout();
-  } catch (error) {
-    console.error("SVL logout failed:", error);
-    notify("Logout failed. Please try again.");
-    button.disabled = false;
-    button.textContent = "Logout";
-  }
-});
+// Bind directly to the native APK/WebView header button.
+function bindLogoutButton() {
+  const button = document.getElementById("svl-logout-btn");
+  if (!button || button.dataset.logoutBound === "true") return;
+  button.dataset.logoutBound = "true";
+  button.addEventListener("click", async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    button.disabled = true;
+    button.textContent = "Signing out…";
+    try {
+      cloudReady = false;
+      await signOut(auth);
+      button.textContent = "Logged out";
+    } catch (error) {
+      console.error("SVL logout failed:", error);
+      notify("Logout failed: " + (error?.code || error?.message || "Please try again."));
+      button.disabled = false;
+      button.textContent = "Logout";
+    }
+  });
+}
+bindLogoutButton();
 
 onAuthStateChanged(auth, async (user) => {
   ensureLoginModal();
