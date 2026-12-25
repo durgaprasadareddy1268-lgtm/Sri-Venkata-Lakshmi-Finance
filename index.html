@@ -1801,7 +1801,6 @@ Total Due: ${formatINR(od.totalWithExtra)}
           btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
         });
 
-        document.getElementById('add-area-btn').addEventListener('click',()=>{const n=window.prompt('Enter area name:');if(n===null)return;const v=n.trim();if(!v)return showToast('Enter an area name.');if(state.areas.some(a=>a.name.toLowerCase()===v.toLowerCase()))return showToast('Area already exists.');state.areas.push({id:'A-'+Date.now().toString(36),name:v});saveState();renderAreas();renderLoansTable();});
         document.getElementById('home-quick-collect').addEventListener('click', () => openPaymentModal());
         document.getElementById('home-quick-entry').addEventListener('click', () => {
           document.getElementById('open-new-loan-btn').click();
