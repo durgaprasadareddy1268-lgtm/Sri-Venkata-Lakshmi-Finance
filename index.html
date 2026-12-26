@@ -464,6 +464,15 @@
         <div id="accounts-chit-list" class="space-y-2"></div>
       </div>
 
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div><h3 class="font-bold text-slate-900">＋ ఇతర ఖర్చు నమోదు</h3><p class="text-xs text-slate-500">ప్రయాణం, టీ, ఇతర రోజువారీ ఖర్చులు.</p></div>
+        <form id="accounts-expense-form" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+          <input id="accounts-expense-title" type="text" placeholder="ఖర్చు వివరాలు" class="px-3 py-2 text-sm border rounded-xl" required />
+          <input id="accounts-expense-amount" type="number" min="1" step="1" inputmode="numeric" placeholder="మొత్తం ₹" class="px-3 py-2 text-sm border rounded-xl" required />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold">＋ ఖర్చు జోడించు</button>
+        </form>
+      </div>
+
       <div class="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
         <p class="text-xs text-slate-500">వారాన్ని ముగించినప్పుడు మిగిలిన నిల్వ తరువాతి వారానికి Opening Balanceగా సేవ్ అవుతుంది.</p>
         <button id="accounts-finalize-btn" type="button" class="px-4 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold">వారం ముగించు · తదుపరి వారానికి నిల్వ పంపు</button>
@@ -2369,6 +2378,18 @@ Total Due: ${formatINR(od.totalWithExtra)}
           const date = document.getElementById('accounts-week-picker').value || todayISO();
           if (amount <= 0) return;
           state.expenses.push({ id: 'C-' + Date.now(), title, amount, date, accountType: 'chit' });
+          saveState();
+          e.target.reset();
+          renderAccounts();
+          if (state.activeTab === 'dayend') renderDayEnd();
+        });
+        document.getElementById('accounts-expense-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('accounts-expense-title').value.trim();
+          const amount = Number(document.getElementById('accounts-expense-amount').value) || 0;
+          const date = document.getElementById('accounts-week-picker').value || todayISO();
+          if (!title || amount <= 0) return;
+          state.expenses.push({ id: 'AE-' + Date.now(), title, amount, date, accountType: 'expense' });
           saveState();
           e.target.reset();
           renderAccounts();
