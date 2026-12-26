@@ -156,7 +156,7 @@
       border-radius: 10px !important;
     }
     /* Accounts balance remains prominent, but follows the same clean card style */
-    #view-accounts > div.bg-gradient-to-br {
+    #view-accounts > .accounts-balance-card {
       background: #fff !important;
       color: #183247 !important;
       border: 1px solid var(--svl-line) !important;
@@ -164,11 +164,11 @@
       border-radius: 1rem !important;
       box-shadow: 0 4px 16px rgba(25,55,75,.055) !important;
     }
-    #view-accounts > div.bg-gradient-to-br p:first-child { color: #60798a !important; }
-    #view-accounts > div.bg-gradient-to-br #accounts-final-balance { color: var(--svl-teal-dark) !important; }
-    #view-accounts > div.bg-gradient-to-br .border-white\\/20 { border-color: var(--svl-line) !important; }
-    #view-accounts > div.bg-gradient-to-br .text-emerald-100 { color: #60798a !important; }
-    #view-accounts > div.bg-gradient-to-br .text-lg { color: #183247 !important; }
+    #view-accounts > .accounts-balance-card p:first-child { color: #60798a !important; }
+    #view-accounts > .accounts-balance-card #accounts-final-balance { color: var(--svl-teal-dark) !important; }
+    #view-accounts > .accounts-balance-card .border-white\\/20 { border-color: var(--svl-line) !important; }
+    #view-accounts > .accounts-balance-card .text-emerald-100 { color: #60798a !important; }
+    #view-accounts > .accounts-balance-card .text-lg { color: #183247 !important; }
 
     /* One consistent bottom navigation treatment */
     nav[aria-label="Mobile Navigation"] {
@@ -497,7 +497,7 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <div class="accounts-balance-card bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         <p class="text-xs font-semibold tracking-wide text-emerald-100">FINAL CASH BALANCE · చివరి నగదు నిల్వ</p>
         <p id="accounts-final-balance" class="text-3xl sm:text-4xl font-extrabold mt-2">₹0</p>
         <div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/20">
