@@ -2,8 +2,10 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
-  push:
+  pull_request:
     branches: [main]
+  push:
+    branches: [main, feature/google-drive-backup]
     paths:
       - 'index.html'
       - 'firebase-sync.js'
@@ -95,6 +97,129 @@ jobs:
                   (folder/name).unlink(missing_ok=True)
           PY
 
+          # Native Android Storage Access Framework bridge for manual Google Drive backup.
+          PLUGIN_FILE="android/app/src/main/java/com/srivenkatalakshmi/finance/DriveBackupPlugin.java"
+          cat > "$PLUGIN_FILE" <<'EOF'
+          package com.srivenkatalakshmi.finance;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.net.Uri;
+          import android.provider.DocumentsContract;
+          import androidx.activity.result.ActivityResult;
+          import com.getcapacitor.annotation.ActivityCallback;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.ByteArrayOutputStream;
+          import java.io.InputStream;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
+
+          @CapacitorPlugin(name = "DriveBackup")
+          public class DriveBackupPlugin extends Plugin {
+              private static final String PREFS = "svl_drive_backup";
+              private static final String URI_KEY = "backup_document_uri";
+
+              @PluginMethod
+              public void saveBackup(PluginCall call) {
+                  String content = call.getString("content");
+                  String fileName = call.getString("fileName", "SriVenkataLakshmi_Backup.json");
+                  if (content == null || content.trim().isEmpty()) {
+                      call.reject("Backup content is empty.");
+                      return;
+                  }
+                  SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
+                  String savedUri = prefs.getString(URI_KEY, null);
+                  if (savedUri != null) {
+                      try {
+                          writeDocument(Uri.parse(savedUri), content);
+                          JSObject result = new JSObject();
+                          result.put("success", true);
+                          result.put("updated", true);
+                          call.resolve(result);
+                          return;
+                      } catch (Exception ignored) {
+                          prefs.edit().remove(URI_KEY).apply();
+                      }
+                  }
+                  Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                  intent.addCategory(Intent.CATEGORY_OPENABLE);
+                  intent.setType("application/json");
+                  intent.putExtra(Intent.EXTRA_TITLE, fileName);
+                  intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                  startActivityForResult(call, intent, "handleCreateBackup");
+              }
+
+              @ActivityCallback
+              private void handleCreateBackup(PluginCall call, ActivityResult result) {
+                  if (call == null) return;
+                  if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+                      call.reject("Backup file selection cancelled.");
+                      return;
+                  }
+                  Uri uri = result.getData().getData();
+                  try {
+                      getContext().getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                      writeDocument(uri, call.getString("content"));
+                      getContext().getSharedPreferences(PREFS, Activity.MODE_PRIVATE).edit().putString(URI_KEY, uri.toString()).apply();
+                      JSObject response = new JSObject();
+                      response.put("success", true);
+                      response.put("updated", false);
+                      call.resolve(response);
+                  } catch (Exception error) {
+                      call.reject("Could not write the selected backup file.", error);
+                  }
+              }
+
+              @PluginMethod
+              public void restoreBackup(PluginCall call) {
+                  Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                  intent.addCategory(Intent.CATEGORY_OPENABLE);
+                  intent.setType("*/*");
+                  intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain"});
+                  intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                  startActivityForResult(call, intent, "handleRestoreBackup");
+              }
+
+              @ActivityCallback
+              private void handleRestoreBackup(PluginCall call, ActivityResult result) {
+                  if (call == null) return;
+                  if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+                      call.reject("Restore file selection cancelled.");
+                      return;
+                  }
+                  Uri uri = result.getData().getData();
+                  try {
+                      getContext().getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                      InputStream input = getContext().getContentResolver().openInputStream(uri);
+                      if (input == null) throw new IllegalStateException("Could not open selected backup.");
+                      ByteArrayOutputStream output = new ByteArrayOutputStream();
+                      byte[] buffer = new byte[8192];
+                      int count;
+                      while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                      input.close();
+                      JSObject response = new JSObject();
+                      response.put("content", new String(output.toByteArray(), StandardCharsets.UTF_8));
+                      call.resolve(response);
+                  } catch (Exception error) {
+                      call.reject("Could not read the selected backup file.", error);
+                  }
+              }
+
+              private void writeDocument(Uri uri, String content) throws Exception {
+                  OutputStream output = getContext().getContentResolver().openOutputStream(uri, "wt");
+                  if (output == null) throw new IllegalStateException("Could not open backup file for writing.");
+                  output.write(content.getBytes(StandardCharsets.UTF_8));
+                  output.flush();
+                  output.close();
+              }
+          }
+          EOF
+
           # Hide the Android status bar (time, battery, network icons) while the app is open.
           MAIN_ACTIVITY="android/app/src/main/java/com/srivenkatalakshmi/finance/MainActivity.java"
           mkdir -p "$(dirname "$MAIN_ACTIVITY")"
@@ -117,6 +242,7 @@ jobs:
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(DriveBackupPlugin.class);
                   super.onCreate(savedInstanceState);
                   hideStatusBar();
               }
@@ -202,6 +328,7 @@ jobs:
           retention-days: 30
 
       - name: Publish public APK download
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
