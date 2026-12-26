@@ -1951,19 +1951,15 @@ Total Due: ${formatINR(od.totalWithExtra)}
         function populateRepeatCustomerOptions() {
           const select = document.getElementById('nl-repeat-customer');
           if (!select) return;
-          const latestByCustomer = new Map();
-          state.loans.filter(loan => loan.status === 'closed' || (Number(loan.totalPayable) > 0 && Number(loan.paid) >= Number(loan.totalPayable)))
-            .forEach(loan => {
-              const phoneKey = cleanDigits(loan.phone);
-              const key = phoneKey ? 'phone:' + phoneKey : 'name:' + String(loan.name || '').trim().toLowerCase();
-              if (!key || key === 'name:') return;
-              const current = latestByCustomer.get(key);
-              if (!current || String(loan.entryDate || '') > String(current.entryDate || '')) latestByCustomer.set(key, loan);
-            });
-          const customers = Array.from(latestByCustomer.values()).sort((a, b) => Number(a.sno) - Number(b.sno));
-          select.innerHTML = '<option value="">New customer — generate next S.No</option>' + customers.map(loan =>
-            '<option value="' + escapeHtml(loan.id) + '">#' + escapeHtml(loan.sno) + ' · ' + escapeHtml(loan.name) + (loan.phone ? ' · ' + escapeHtml(loan.phone) : '') + '</option>'
-          ).join('');
+          const closedLoans = state.loans
+            .filter(loan => loan.status === 'closed' || (Number(loan.totalPayable) > 0 && Number(loan.paid) >= Number(loan.totalPayable)))
+            .slice()
+            .sort((a, b) => Number(a.sno) - Number(b.sno) || String(a.name || '').localeCompare(String(b.name || '')));
+          select.innerHTML = '<option value="">New customer — generate next S.No</option>' + closedLoans.map(loan => {
+            const areaName = (state.areas.find(area => area.id === loan.areaId) || {}).name || 'Unassigned';
+            const label = '#' + loan.sno + ' · ' + (loan.name || 'Unnamed customer') + ' · ' + areaName;
+            return '<option value="' + escapeHtml(loan.id) + '">' + escapeHtml(label) + '</option>';
+          }).join('');
         }
 
         document.getElementById('nl-repeat-customer').addEventListener('change', () => {
