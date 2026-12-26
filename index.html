@@ -219,6 +219,10 @@
           <i data-lucide="users" class="w-4 h-4"></i>
           <span data-i18n="tabLoans">Weekly Register</span>
         </button>
+        <button type="button" data-tab="areas" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-2">
+          <i data-lucide="map-pin" class="w-4 h-4"></i>
+          <span>Areas</span>
+        </button>
         <button type="button" data-tab="dayend" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap transition flex items-center gap-2">
           <i data-lucide="calendar-check" class="w-4 h-4"></i>
           <span data-i18n="tabDayEnd">Day-End Collection</span>
@@ -391,6 +395,20 @@
       <div id="loans-empty-state" class="hidden bg-white rounded-2xl border border-slate-200 py-12 text-center text-slate-500 text-sm">
         No matching customer entries found.
       </div>
+    </section>
+
+    <!-- TAB: AREA MANAGEMENT -->
+    <section id="view-areas" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Area Management</h2>
+          <p class="text-xs text-slate-500 mt-1">Area-wise customers, collections and pending balances</p>
+        </div>
+        <button id="add-area-btn" type="button" class="hidden px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold">+ Add Area</button>
+      </div>
+      <p id="area-admin-note" class="hidden text-xs text-slate-500 bg-slate-100 rounded-xl p-3">You can view area details. Only an Admin can add areas or reassign customers.</p>
+      <div id="areas-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      <div id="areas-list" class="space-y-4"></div>
     </section>
 
     <!-- TAB 3: DAY-END COLLECTION -->
@@ -760,7 +778,7 @@
   </div>
 
   <!-- MOBILE BOTTOM NAVIGATION -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-4 h-16 shadow-lg" aria-label="Mobile Navigation">
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-5 h-16 shadow-lg" aria-label="Mobile Navigation">
     <button type="button" data-tab="dashboard" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-teal-700 font-semibold">
       <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
       <span class="text-[11px]">Home</span>
@@ -768,6 +786,10 @@
     <button type="button" data-tab="loans" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
       <i data-lucide="users" class="w-5 h-5"></i>
       <span class="text-[11px]">Register</span>
+    </button>
+    <button type="button" data-tab="areas" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
+      <i data-lucide="map-pin" class="w-5 h-5"></i>
+      <span class="text-[11px]">Areas</span>
     </button>
     <button type="button" data-tab="dayend" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium">
       <i data-lucide="calendar-check" class="w-5 h-5"></i>
@@ -1087,7 +1109,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
 
       function switchTab(tab) {
         state.activeTab = tab;
-        ['dashboard', 'loans', 'dayend', 'reports'].forEach((t) => {
+        ['dashboard', 'loans', 'areas', 'dayend', 'reports'].forEach((t) => {
           document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         });
         document.querySelectorAll('.nav-tab').forEach((btn) => {
@@ -1106,6 +1128,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
         window.scrollTo({ top: 0, behavior: 'smooth' });
         if (tab === 'dashboard') renderDashboard();
         if (tab === 'loans') { renderAreas(); renderLoansTable(); }
+        if (tab === 'areas') renderAreas();
         if (tab === 'dayend') renderDayEnd();
         if (tab === 'reports') renderReports();
       }
@@ -1312,25 +1335,100 @@ Total Due: ${formatINR(od.totalWithExtra)}
         el.value=state.areas.some(a=>a.id===selected)?selected:'';
       }
       function renderAreas() {
-        const box=document.getElementById('areas-list'); if(!box)return;
-        const admin=document.body.dataset.svlRole==='admin';
-        document.getElementById('add-area-btn').classList.toggle('hidden',!admin);
-        document.getElementById('area-admin-note').classList.toggle('hidden',admin);
-        let html='';
-        state.areas.forEach(area=>{
-          const list=state.loans.filter(l=>l.areaId===area.id);
-          const pending=list.reduce((n,l)=>n+Math.max(0,(Number(l.totalPayable)||0)-(Number(l.paid)||0)),0);
-          html+='<div class="rounded-xl border border-slate-200 overflow-hidden"><div class="p-3 bg-slate-50 flex justify-between items-center gap-2"><div><b>'+escapeHtml(area.name)+'</b><p class="text-xs text-slate-500">'+list.length+' customers · Pending '+formatINR(pending)+'</p></div>'+(admin?'<div class="flex gap-2"><button data-area-rename="'+escapeHtml(area.id)+'" class="text-xs border rounded-lg px-2 py-1">Rename</button><button data-area-remove="'+escapeHtml(area.id)+'" class="text-xs border border-rose-200 text-rose-700 rounded-lg px-2 py-1">Delete</button></div>':'')+'</div>';
-          if(!list.length)html+='<p class="p-3 text-xs text-slate-400">No customers assigned.</p>';
-          list.forEach(l=>{html+='<div class="p-3 border-t flex justify-between items-center gap-2"><div><b class="text-sm">#'+escapeHtml(l.sno)+' · '+escapeHtml(l.name)+'</b><p class="text-xs text-slate-500">'+escapeHtml(l.phone||'')+' · Balance '+formatINR((Number(l.totalPayable)||0)-(Number(l.paid)||0))+'</p></div>'+(admin?'<select data-area-customer="'+escapeHtml(l.id)+'" class="text-xs rounded-lg border p-2">'+state.areas.map(a=>'<option value="'+escapeHtml(a.id)+'" '+(a.id===area.id?'selected':'')+'>'+escapeHtml(a.name)+'</option>').join('')+'<option value="">Unassigned</option></select>':'')+'</div>';});
-          html+='</div>';
+        const box = document.getElementById('areas-list');
+        if (!box) return;
+        const admin = document.body.dataset.svlRole === 'admin';
+        const addButton = document.getElementById('add-area-btn');
+        const adminNote = document.getElementById('area-admin-note');
+        if (addButton) addButton.classList.toggle('hidden', !admin);
+        if (adminNote) adminNote.classList.toggle('hidden', admin);
+
+        const allCollected = state.loans.reduce((sum, loan) => sum + (Number(loan.paid) || 0), 0);
+        const allPending = state.loans.reduce((sum, loan) => sum + Math.max(0, (Number(loan.totalPayable) || 0) - (Number(loan.paid) || 0)), 0);
+        const assignedCount = state.loans.filter(loan => state.areas.some(area => area.id === loan.areaId)).length;
+        const summary = document.getElementById('areas-summary');
+        if (summary) {
+          const cards = [
+            ['Total Areas', state.areas.length, 'text-slate-900'],
+            ['Assigned Customers', assignedCount, 'text-teal-700'],
+            ['Total Collected', formatINR(allCollected), 'text-emerald-700'],
+            ['Total Pending', formatINR(allPending), 'text-amber-700']
+          ];
+          summary.innerHTML = cards.map(([label, value, color]) =>
+            '<div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><p class="text-xs text-slate-500">' + label + '</p><p class="mt-1 text-lg font-extrabold ' + color + '">' + value + '</p></div>'
+          ).join('');
+        }
+
+        let html = '';
+        state.areas.forEach(area => {
+          const list = state.loans.filter(loan => loan.areaId === area.id);
+          const collected = list.reduce((sum, loan) => sum + (Number(loan.paid) || 0), 0);
+          const payable = list.reduce((sum, loan) => sum + (Number(loan.totalPayable) || 0), 0);
+          const pending = Math.max(0, payable - collected);
+          const paymentCount = list.reduce((sum, loan) => sum + (Array.isArray(loan.payments) ? loan.payments.length : 0), 0);
+          html += '<div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">';
+          html += '<div class="p-4 bg-slate-50 flex flex-wrap justify-between items-center gap-3"><div><b class="text-base text-slate-900">' + escapeHtml(area.name) + '</b><p class="text-xs text-slate-500 mt-1">' + list.length + ' customers · ' + paymentCount + ' collection entries</p><p class="text-xs mt-1"><span class="text-emerald-700 font-semibold">Collected ' + formatINR(collected) + '</span><span class="text-slate-400"> · </span><span class="text-amber-700 font-semibold">Pending ' + formatINR(pending) + '</span></p></div>';
+          if (admin) {
+            html += '<div class="flex gap-2"><button type="button" data-area-rename="' + escapeHtml(area.id) + '" class="text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white">Edit Name</button><button type="button" data-area-remove="' + escapeHtml(area.id) + '" class="text-xs border border-rose-200 text-rose-700 rounded-lg px-3 py-2 bg-white">Delete</button></div>';
+          }
+          html += '</div>';
+          if (!list.length) html += '<p class="p-4 text-xs text-slate-400">No customers assigned to this area yet.</p>';
+          list.forEach(loan => {
+            const loanPaid = Number(loan.paid) || 0;
+            const loanTotal = Number(loan.totalPayable) || 0;
+            const balance = Math.max(0, loanTotal - loanPaid);
+            const payments = Array.isArray(loan.payments) ? loan.payments.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))) : [];
+            const paymentDetails = payments.length
+              ? '<details class="mt-2"><summary class="text-xs font-semibold text-teal-700 cursor-pointer">View ' + payments.length + ' collection record(s)</summary><div class="mt-2 space-y-1">' + payments.map(payment =>
+                  '<div class="flex flex-wrap justify-between gap-2 text-[11px] text-slate-600 border-t border-slate-100 pt-1"><span>' + escapeHtml(payment.date || 'Date not set') + ' · ' + escapeHtml(payment.mode || 'Payment') + (payment.note ? ' · ' + escapeHtml(payment.note) : '') + '</span><b class="text-emerald-700">' + formatINR(payment.amount) + '</b></div>'
+                ).join('') + '</div></details>'
+              : '<p class="text-[11px] text-slate-400 mt-1">No collections recorded yet.</p>';
+            html += '<div class="p-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-start justify-between gap-3"><div class="min-w-0 flex-1"><b class="text-sm text-slate-900">#' + escapeHtml(loan.sno) + ' · ' + escapeHtml(loan.name) + '</b><p class="text-xs text-slate-500 mt-0.5">' + escapeHtml(loan.phone || '') + ' · ' + escapeHtml(loan.collectionDay || 'Monday') + '</p><p class="text-xs mt-1"><span class="text-emerald-700 font-semibold">Paid ' + formatINR(loanPaid) + ' / ' + formatINR(loanTotal) + '</span><span class="text-slate-400"> · </span><span class="text-amber-700 font-semibold">Balance ' + formatINR(balance) + '</span></p>' + paymentDetails + '</div>';
+            if (admin) {
+              html += '<div class="sm:w-44 shrink-0"><label class="block text-[11px] font-semibold text-slate-500 mb-1">Move to area</label><select data-area-customer="' + escapeHtml(loan.id) + '" class="w-full text-xs rounded-lg border p-2">' + state.areas.map(item => '<option value="' + escapeHtml(item.id) + '" ' + (item.id === area.id ? 'selected' : '') + '>' + escapeHtml(item.name) + '</option>').join('') + '<option value="">Unassigned</option></select></div>';
+            }
+            html += '</div>';
+          });
+          html += '</div>';
         });
-        const un=state.loans.filter(l=>!l.areaId||!state.areas.some(a=>a.id===l.areaId));
-        if(un.length){html+='<div class="rounded-xl border border-dashed border-amber-300 p-3"><b class="text-sm text-amber-800">Unassigned Customers ('+un.length+')</b>';un.forEach(l=>{html+='<div class="py-2 border-t flex justify-between items-center gap-2"><span class="text-sm">#'+escapeHtml(l.sno)+' · '+escapeHtml(l.name)+'</span>'+(admin?'<select data-area-customer="'+escapeHtml(l.id)+'" class="text-xs rounded-lg border p-2"><option value="">Unassigned</option>'+state.areas.map(a=>'<option value="'+escapeHtml(a.id)+'">'+escapeHtml(a.name)+'</option>').join('')+'</select>':'')+'</div>';});html+='</div>';}
-        box.innerHTML=html||'<p class="text-sm text-slate-500 text-center py-4">No areas created yet. Admin can add an area.</p>';
-        box.querySelectorAll('[data-area-rename]').forEach(btn=>btn.addEventListener('click',()=>{const a=state.areas.find(x=>x.id===btn.dataset.areaRename);const n=window.prompt('Area name',a.name);if(n===null)return;const v=n.trim();if(!v)return showToast('Enter an area name.');if(state.areas.some(x=>x.id!==a.id&&x.name.toLowerCase()===v.toLowerCase()))return showToast('Area already exists.');a.name=v;saveState();renderAreas();}));
-        box.querySelectorAll('[data-area-remove]').forEach(btn=>btn.addEventListener('click',()=>{const a=state.areas.find(x=>x.id===btn.dataset.areaRemove);if(!window.confirm('Delete '+a.name+'? Customers become Unassigned; financial records remain.'))return;state.areas=state.areas.filter(x=>x.id!==a.id);state.loans.forEach(l=>{if(l.areaId===a.id)l.areaId='';});saveState();renderAreas();}));
-        box.querySelectorAll('[data-area-customer]').forEach(sel=>sel.addEventListener('change',()=>{const l=state.loans.find(x=>x.id===sel.dataset.areaCustomer);if(!l)return;l.areaId=sel.value||'';saveState();renderAreas();renderLoansTable();}));
+
+        const unassigned = state.loans.filter(loan => !loan.areaId || !state.areas.some(area => area.id === loan.areaId));
+        if (unassigned.length) {
+          html += '<div class="rounded-2xl border border-dashed border-amber-300 bg-amber-50/40 p-4"><b class="text-sm text-amber-800">Unassigned Customers (' + unassigned.length + ')</b>';
+          unassigned.forEach(loan => {
+            html += '<div class="py-3 border-t border-amber-100 flex flex-wrap justify-between items-center gap-2"><div><b class="text-sm">#' + escapeHtml(loan.sno) + ' · ' + escapeHtml(loan.name) + '</b><p class="text-xs text-slate-500">Collected ' + formatINR(loan.paid) + ' · Balance ' + formatINR(Math.max(0, (Number(loan.totalPayable) || 0) - (Number(loan.paid) || 0))) + '</p></div>';
+            if (admin) html += '<select data-area-customer="' + escapeHtml(loan.id) + '" class="text-xs rounded-lg border p-2 bg-white"><option value="">Unassigned</option>' + state.areas.map(area => '<option value="' + escapeHtml(area.id) + '">' + escapeHtml(area.name) + '</option>').join('') + '</select>';
+            html += '</div>';
+          });
+          html += '</div>';
+        }
+        box.innerHTML = html || '<p class="text-sm text-slate-500 text-center py-8 bg-white rounded-2xl border border-slate-200">No areas created yet. Admin can add an area.</p>';
+
+        box.querySelectorAll('[data-area-rename]').forEach(button => button.addEventListener('click', () => {
+          const area = state.areas.find(item => item.id === button.dataset.areaRename);
+          if (!area) return;
+          const entered = window.prompt('Area name', area.name);
+          if (entered === null) return;
+          const name = entered.trim();
+          if (!name) return showToast('Enter an area name.');
+          if (state.areas.some(item => item.id !== area.id && item.name.toLowerCase() === name.toLowerCase())) return showToast('Area already exists.');
+          area.name = name;
+          if (saveState()) { renderAreas(); renderLoansTable(); }
+        }));
+        box.querySelectorAll('[data-area-remove]').forEach(button => button.addEventListener('click', () => {
+          const area = state.areas.find(item => item.id === button.dataset.areaRemove);
+          if (!area) return;
+          if (!window.confirm('Delete ' + area.name + '? Customers become Unassigned; all financial and collection records remain.')) return;
+          state.areas = state.areas.filter(item => item.id !== area.id);
+          state.loans.forEach(loan => { if (loan.areaId === area.id) loan.areaId = ''; });
+          if (saveState()) { renderAreas(); renderLoansTable(); }
+        }));
+        box.querySelectorAll('[data-area-customer]').forEach(select => select.addEventListener('change', () => {
+          const loan = state.loans.find(item => item.id === select.dataset.areaCustomer);
+          if (!loan) return;
+          loan.areaId = select.value || '';
+          if (saveState()) { renderAreas(); renderLoansTable(); }
+        }));
       }
 
       function renderLoansTable() {
@@ -1814,6 +1912,18 @@ Total Due: ${formatINR(od.totalWithExtra)}
           state.lang = state.lang === 'en' ? 'te' : 'en';
           saveState();
           applyLanguage();
+        });
+
+        const addAreaButton = document.getElementById('add-area-btn');
+        if (addAreaButton) addAreaButton.addEventListener('click', () => {
+          if (document.body.dataset.svlRole !== 'admin') return showToast('Only Admin can add areas.');
+          const entered = window.prompt('Enter new area name:');
+          if (entered === null) return;
+          const name = entered.trim();
+          if (!name) return showToast('Enter an area name.');
+          if (state.areas.some(area => area.name.toLowerCase() === name.toLowerCase())) return showToast('Area already exists.');
+          state.areas.push({ id: 'A-' + Date.now(), name });
+          if (saveState()) { renderAreas(); renderLoansTable(); showToast('Area added successfully.'); }
         });
 
         function setSelectedDay(dayName) {
