@@ -58,6 +58,25 @@ jobs:
           npx cap add android
           npx cap sync android
 
+          # Ensure every published APK has a strictly increasing Android versionCode.
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          gradle = Path("android/app/build.gradle")
+          content = gradle.read_text()
+          run_number = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
+          version_code = max(2, run_number)
+          version_name = f"1.0.{run_number}"
+          if not re.search(r"versionCode\\s+\\d+", content):
+              raise SystemExit("Could not find versionCode in generated Gradle file")
+          content = re.sub(r"versionCode\\s+\\d+", f"versionCode {version_code}", content, count=1)
+          if not re.search(r"versionName\\s+['\\\"][^'\\\"]+['\\\"]", content):
+              raise SystemExit("Could not find versionName in generated Gradle file")
+          content = re.sub(r"versionName\\s+['\\\"][^'\\\"]+['\\\"]", f'versionName "{version_name}"', content, count=1)
+          gradle.write_text(content)
+          print(f"Android version: {version_name} ({version_code})")
+          PY
+
           # Generate Android launcher icons from the approved 1:1 devotional logo.
           python3 -m pip install --quiet Pillow
           python3 - <<'PY'
