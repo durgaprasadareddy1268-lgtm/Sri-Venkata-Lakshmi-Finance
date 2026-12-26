@@ -11,6 +11,7 @@ on:
       - 'sw.js'
       - 'icons/**'
       - '.github/workflows/test-apk.yml'
+      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
