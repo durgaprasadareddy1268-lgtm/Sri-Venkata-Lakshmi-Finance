@@ -2,6 +2,15 @@ name: Test Android APK (no public release)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [feature/unified-app-ui]
+    paths:
+      - 'index.html'
+      - 'firebase-sync.js'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'icons/**'
+      - '.github/workflows/test-apk.yml'
 
 permissions:
   contents: read
