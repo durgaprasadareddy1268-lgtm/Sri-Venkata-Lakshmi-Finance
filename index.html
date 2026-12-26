@@ -137,6 +137,75 @@
       border: 1px solid rgba(255,255,255,.12);
       box-shadow: 0 10px 30px rgba(7,30,48,.22) !important;
     }
+    /* Unified Areas-inspired surface system across every app section */
+    main section > .bg-white,
+    main section .bg-white.rounded-xl,
+    main section .bg-white.rounded-2xl,
+    main section .bg-white.rounded-3xl {
+      border: 1px solid var(--svl-line) !important;
+      border-radius: 1rem !important;
+      box-shadow: 0 4px 16px rgba(25,55,75,.055) !important;
+    }
+    main section > .bg-white,
+    main section > div.bg-white {
+      background-color: #fff !important;
+    }
+    main section h2 { color: #183247; }
+    main section h3 { letter-spacing: -.02em; }
+    main section input, main section select, main section textarea {
+      border-radius: 10px !important;
+    }
+    /* Accounts balance remains prominent, but follows the same clean card style */
+    #view-accounts > div.bg-gradient-to-br {
+      background: #fff !important;
+      color: #183247 !important;
+      border: 1px solid var(--svl-line) !important;
+      border-top: 3px solid var(--svl-teal) !important;
+      border-radius: 1rem !important;
+      box-shadow: 0 4px 16px rgba(25,55,75,.055) !important;
+    }
+    #view-accounts > div.bg-gradient-to-br p:first-child { color: #60798a !important; }
+    #view-accounts > div.bg-gradient-to-br #accounts-final-balance { color: var(--svl-teal-dark) !important; }
+    #view-accounts > div.bg-gradient-to-br .border-white\\/20 { border-color: var(--svl-line) !important; }
+    #view-accounts > div.bg-gradient-to-br .text-emerald-100 { color: #60798a !important; }
+    #view-accounts > div.bg-gradient-to-br .text-lg { color: #183247 !important; }
+
+    /* One consistent bottom navigation treatment */
+    nav[aria-label="Mobile Navigation"] {
+      display: grid;
+      align-items: stretch;
+      gap: 4px;
+      padding: 7px 6px calc(7px + env(safe-area-inset-bottom));
+      height: calc(70px + env(safe-area-inset-bottom)) !important;
+      background: rgba(255,255,255,.98) !important;
+      border-top: 1px solid var(--svl-line) !important;
+      box-shadow: 0 -6px 22px rgba(16,42,67,.075) !important;
+    }
+    .mobile-nav-tab {
+      min-width: 0;
+      border-radius: 12px;
+      color: #7890a1 !important;
+      gap: 4px !important;
+      font-weight: 600 !important;
+      transition: background-color .16s ease, color .16s ease;
+    }
+    .mobile-nav-tab.text-teal-700,
+    .mobile-nav-tab.tab-active {
+      color: var(--svl-teal-dark) !important;
+      background: #e8f5f5 !important;
+      font-weight: 800 !important;
+    }
+    .mobile-nav-tab.text-teal-700 svg,
+    .mobile-nav-tab.tab-active svg { stroke-width: 2.4; }
+    @media (min-width: 768px) {
+      header .nav-tab { border-radius: 11px !important; }
+      header .nav-tab.tab-active {
+        background: #e8f5f5 !important;
+        color: var(--svl-teal-dark) !important;
+        box-shadow: inset 0 -2px 0 var(--svl-teal) !important;
+      }
+    }
+
     @media (max-width: 767px) {
       header .max-w-7xl.h-16 { height: 68px !important; }
       header #app-title { font-size: 13px !important; }
@@ -428,7 +497,7 @@
         </div>
       </div>
 
-      <div class="bg-gradient-to-br from-[#123d32] to-[#087f8c] text-white rounded-2xl p-5 shadow-lg">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         <p class="text-xs font-semibold tracking-wide text-emerald-100">FINAL CASH BALANCE · చివరి నగదు నిల్వ</p>
         <p id="accounts-final-balance" class="text-3xl sm:text-4xl font-extrabold mt-2">₹0</p>
         <div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/20">
