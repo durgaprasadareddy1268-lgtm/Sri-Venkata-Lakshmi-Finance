@@ -146,8 +146,6 @@ jobs:
                           prefs.edit().remove(URI_KEY).apply();
                       }
                   }
-                  call.getData().put("content", content);
-                  call.getData().put("fileName", fileName);
                   Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                   intent.addCategory(Intent.CATEGORY_OPENABLE);
                   intent.setType("application/json");
