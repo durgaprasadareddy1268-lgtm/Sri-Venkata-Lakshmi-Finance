@@ -28,6 +28,8 @@
       background-color: rgba(15, 23, 42, 0.55);
       backdrop-filter: blur(2px);
     }
+    /* Keep the collection dialog inside the visible area when Android keyboard opens. */
+    #payment-modal { height: var(--svl-visual-height, 100dvh); overflow-y: auto; overscroll-behavior: contain; }
 
     /* Premium mobile-first finance app theme */
     :root {
@@ -821,7 +823,7 @@
 
   <!-- MODAL: RECORD PAYMENT -->
   <div id="payment-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+    <div id="payment-modal-content" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 overflow-y-auto overscroll-contain" style="max-height:calc(var(--svl-visual-height, 100dvh) - 24px)">
       <div class="flex items-center justify-between">
         <h3 id="pay-modal-title" class="text-lg font-bold text-slate-900">Record Weekly Collection</h3>
         <button type="button" class="close-modal p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" data-modal="payment-modal">
@@ -1896,6 +1898,17 @@ Total Due: ${formatINR(od.totalWithExtra)}
 
       function openModal(id) {
         document.getElementById(id).classList.remove('hidden');
+      }
+
+      // Android WebView may resize its visible viewport when the soft keyboard appears.
+      // Track that viewport so the collection modal and its Save button remain scrollable.
+      if (window.visualViewport) {
+        const updateVisibleViewport = () => {
+          document.documentElement.style.setProperty('--svl-visual-height', `${Math.round(window.visualViewport.height)}px`);
+        };
+        window.visualViewport.addEventListener('resize', updateVisibleViewport);
+        window.visualViewport.addEventListener('scroll', updateVisibleViewport);
+        updateVisibleViewport();
       }
       function closeModal(id) {
         document.getElementById(id).classList.add('hidden');
