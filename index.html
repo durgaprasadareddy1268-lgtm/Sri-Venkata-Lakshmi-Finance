@@ -2574,7 +2574,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
         // Google Drive is selected through Android's system document picker.
         // The Android plugin stores the selected document URI and updates that same file.
         document.getElementById('drive-backup-save-btn').addEventListener('click', async () => {
-          const driveBackup = window.Capacitor?.Plugins?.DriveBackup;
+          const driveBackup = window.Capacitor?.registerPlugin?.('DriveBackup');
           if (!driveBackup) {
             showToast('Google Drive Backup is available in the Android APK. Use JSON Backup in the web app.');
             return;
