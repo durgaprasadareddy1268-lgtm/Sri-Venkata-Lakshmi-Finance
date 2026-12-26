@@ -681,6 +681,8 @@
             <button id="export-csv-btn" type="button" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium transition">Export CSV</button>
             <button id="export-json-btn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium transition">Download JSON Backup</button>
             <button id="copy-json-btn" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition">Copy Backup Text</button>
+            <button id="drive-backup-save-btn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition">Google Drive Backup</button>
+            <button id="drive-backup-restore-btn" type="button" class="px-4 py-2.5 rounded-xl border border-amber-300 text-amber-800 hover:bg-amber-50 text-sm font-semibold transition">Restore from Drive</button>
           </div>
           <p class="text-[11px] text-slate-500">APK lo download avvakapothe <strong>Copy Backup Text</strong> click chesi WhatsApp leda Google Keep lo paste chesukondi.</p>
         </div>
@@ -2567,6 +2569,61 @@ Total Due: ${formatINR(od.totalWithExtra)}
         document.getElementById('export-json-btn').addEventListener('click', () => {
           downloadBlob(getBackupJsonString(), 'weekly_finance_backup.json', 'application/json');
           showToast('JSON backup downloaded!');
+        });
+
+        // Google Drive is selected through Android's system document picker.
+        // The Android plugin stores the selected document URI and updates that same file.
+        document.getElementById('drive-backup-save-btn').addEventListener('click', async () => {
+          const driveBackup = window.Capacitor?.Plugins?.DriveBackup;
+          if (!driveBackup) {
+            showToast('Google Drive Backup is available in the Android APK. Use JSON Backup in the web app.');
+            return;
+          }
+          const button = document.getElementById('drive-backup-save-btn');
+          button.disabled = true;
+          try {
+            const result = await driveBackup.saveBackup({
+              content: getBackupJsonString(),
+              fileName: 'SriVenkataLakshmi_Backup.json'
+            });
+            if (result && result.success) showToast('Google Drive backup saved successfully.');
+            else showToast('Backup was not saved. Please try again.');
+          } catch (error) {
+            console.error('Google Drive backup failed:', error);
+            showToast('Google Drive backup failed or was cancelled.');
+          } finally {
+            button.disabled = false;
+          }
+        });
+
+        document.getElementById('drive-backup-restore-btn').addEventListener('click', async () => {
+          const driveBackup = window.Capacitor?.Plugins?.DriveBackup;
+          if (!driveBackup) {
+            showToast('Google Drive Restore is available in the Android APK. Use Import JSON in the web app.');
+            return;
+          }
+          const button = document.getElementById('drive-backup-restore-btn');
+          button.disabled = true;
+          try {
+            const result = await driveBackup.restoreBackup();
+            if (!result || typeof result.content !== 'string' || !result.content.trim()) {
+              showToast('No backup file was selected.');
+              return;
+            }
+            const parsed = JSON.parse(result.content);
+            if (!Array.isArray(parsed.loans)) {
+              showToast('Selected file is not a valid Sri Venkata Lakshmi backup.');
+              return;
+            }
+            if (!window.confirm('Restore this Google Drive backup? Current phone data will first be saved as an emergency backup on this device.')) return;
+            if (applyBackupObject(parsed)) showToast('Google Drive backup restored successfully.');
+            else showToast('Restore failed. Current data was protected where possible.');
+          } catch (error) {
+            console.error('Google Drive restore failed:', error);
+            showToast('Could not restore this Drive backup. Check the file and try again.');
+          } finally {
+            button.disabled = false;
+          }
         });
 
         document.getElementById('copy-json-btn').addEventListener('click', () => {
