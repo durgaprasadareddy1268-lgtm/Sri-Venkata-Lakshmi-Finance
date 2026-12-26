@@ -10,7 +10,6 @@
   <link rel="apple-touch-icon" href="./icons/icon.svg" />
   <title>Sri Venkata Lakshmi Finance</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -407,20 +406,8 @@
         </div>
       </div>
 
-      <!-- Chart + Quick Today's Collection -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h2 data-i18n="chartTitle" class="text-base font-bold text-slate-900">12-Week vs 21-Week Finance Summary</h2>
-              <p data-i18n="chartSub" class="text-xs text-slate-500">Hand Given, Collected &amp; Interest Earned</p>
-            </div>
-          </div>
-          <div class="relative h-72">
-            <canvas id="portfolioChart"></canvas>
-          </div>
-        </div>
-
+      <!-- Today's Collections (chart removed as requested) -->
+      <div class="grid grid-cols-1 gap-6">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
           <div class="flex items-center justify-between mb-4">
             <h2 data-i18n="recentTitle" class="text-base font-bold text-slate-900">Today's Collections</h2>
@@ -1411,47 +1398,8 @@ Total Due: ${formatINR(od.totalWithExtra)}
         document.getElementById('kpi-pending').textContent = formatINR(pending);
         document.getElementById('kpi-total-collected-sub').textContent = `${formatINR(totalPaid)} total collected`;
 
-        renderChart();
         renderRecentCollections();
         renderPriorityDue();
-      }
-
-      function renderChart() {
-        const plans = ['12w', '20w', '21w'];
-        const handData = plans.map((pl) =>
-          state.loans.filter((l) => l.plan === pl).reduce((s, l) => s + (Number(l.handGiven) || 0), 0)
-        );
-        const paidData = plans.map((pl) =>
-          state.loans.filter((l) => l.plan === pl).reduce((s, l) => s + (Number(l.paid) || 0), 0)
-        );
-        const interestData = plans.map((pl) =>
-          state.loans.filter((l) => l.plan === pl).reduce((s, l) => s + Math.max(0, (Number(l.totalPayable) || 0) - (Number(l.handGiven) || 0)), 0)
-        );
-
-        const ctx = document.getElementById('portfolioChart').getContext('2d');
-        if (portfolioChartInstance) portfolioChartInstance.destroy();
-        portfolioChartInstance = new Chart(ctx, {
-          type: 'bar',
-          data: {
-            labels: ['12 Weeks', '20 Weeks', '21 Weeks'],
-            datasets: [
-              { label: 'Hand Given (₹)', data: handData, backgroundColor: '#334155', borderRadius: 6 },
-              { label: 'Collected (₹)', data: paidData, backgroundColor: '#0f766e', borderRadius: 6 },
-              { label: 'Interest (₹)', data: interestData, backgroundColor: '#6366f1', borderRadius: 6 }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom' } },
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: { callback: (v) => '₹' + Number(v).toLocaleString('en-IN') }
-              }
-            }
-          }
-        });
       }
 
       function renderRecentCollections() {
