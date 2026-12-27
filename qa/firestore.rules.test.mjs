@@ -65,7 +65,7 @@ test("admin can read events and append an admin event", async () => {
 test("any authenticated non-admin account gets User access without manual UID registration", async () => {
   const db = testEnv.authenticatedContext("new-user-account").firestore();
   await assertSucceeds(getDocs(collection(db, "appEvents")));
-  await assertSucceeds(event(db));
+  await assertSucceeds(event(db, "loan.created", { name: "QA User Customer" }, "new-user-account"));
   await assertFails(event(db, "settings.updated", { overdueDailyRate: 1 }, "new-user-account"));
 });
 
