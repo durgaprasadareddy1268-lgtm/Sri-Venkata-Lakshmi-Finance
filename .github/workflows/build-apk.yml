@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feature/google-drive-backup, feature/unified-customer-entry]
+    branches: [main, feature/google-drive-backup, feature/unified-customer-entry, feature/accounts-manual-outgoing-2026-12]
     paths:
       - 'index.html'
       - 'firebase-sync.js'
