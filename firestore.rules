@@ -16,6 +16,10 @@ service cloud.firestore {
         && get(adminPath()).data.role == 'admin';
     }
 
+    function validNonBlankString(value) {
+      return value is string && value.matches('.*\\S.*');
+    }
+
     function validEventEnvelope() {
       return signedIn()
         && request.resource.data.keys().hasAll(['type', 'recordId', 'payload', 'createdBy', 'createdAt'])
@@ -42,8 +46,7 @@ service cloud.firestore {
       return validEventEnvelope() && (
         (
           request.resource.data.type == 'loan.created'
-          && request.resource.data.payload.name is string
-          && request.resource.data.payload.name.size() > 0
+          && validNonBlankString(request.resource.data.payload.name)
         ) ||
         (
           request.resource.data.type == 'payment.created'
@@ -54,8 +57,7 @@ service cloud.firestore {
         ) ||
         (
           request.resource.data.type == 'expense.created'
-          && request.resource.data.payload.title is string
-          && request.resource.data.payload.title.size() > 0
+          && validNonBlankString(request.resource.data.payload.title)
           && request.resource.data.payload.amount is number
           && request.resource.data.payload.amount > 0
         ) ||
@@ -74,6 +76,8 @@ service cloud.firestore {
     }
 
     match /appEvents/{eventId} {
+      // Every authenticated account is a User unless its own admins/{uid}
+      // document explicitly grants the admin role.
       allow get, list: if signedIn();
       allow create: if isAdmin() ? validAdminEvent() : validUserEvent();
       // Event history is append-only. Edits and deletions are represented by
