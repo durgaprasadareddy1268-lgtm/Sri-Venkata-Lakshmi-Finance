@@ -46,23 +46,28 @@ service cloud.firestore {
       return validEventEnvelope() && (
         (
           request.resource.data.type == 'loan.created'
+          && request.resource.data.payload.keys().hasAll(['name'])
           && validNonBlankString(request.resource.data.payload.name)
         ) ||
         (
           request.resource.data.type == 'payment.created'
+          && request.resource.data.payload.keys().hasAll(['loanId', 'payment'])
           && request.resource.data.payload.loanId is string
           && request.resource.data.payload.payment is map
+          && request.resource.data.payload.payment.keys().hasAll(['amount'])
           && request.resource.data.payload.payment.amount is number
           && request.resource.data.payload.payment.amount > 0
         ) ||
         (
           request.resource.data.type == 'expense.created'
+          && request.resource.data.payload.keys().hasAll(['title', 'amount'])
           && validNonBlankString(request.resource.data.payload.title)
           && request.resource.data.payload.amount is number
           && request.resource.data.payload.amount > 0
         ) ||
         (
           request.resource.data.type == 'openingBalance.created'
+          && request.resource.data.payload.keys().hasAll(['date', 'amount'])
           && request.resource.data.payload.date is string
           && request.resource.data.payload.amount is number
           && request.resource.data.payload.amount >= 0
