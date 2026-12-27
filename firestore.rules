@@ -13,11 +13,11 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn()
         && exists(adminPath())
-        && get(adminPath()).data.role == 'admin';
+        && get(adminPath()).data.get('role', '') == 'admin';
     }
 
     function validNonBlankString(value) {
-      return value is string && value.matches('.*[^\\s].*');
+      return value is string && value.matches('.*[^\\x00-\\x20].*');
     }
 
     function validEventEnvelope() {
@@ -43,34 +43,30 @@ service cloud.firestore {
     }
 
     function validUserEvent() {
+      let payload = request.resource.data.payload;
       return validEventEnvelope() && (
         (
           request.resource.data.type == 'loan.created'
-          && request.resource.data.payload.keys().hasAll(['name'])
-          && validNonBlankString(request.resource.data.payload.name)
+          && validNonBlankString(payload.get('name', ''))
         ) ||
         (
           request.resource.data.type == 'payment.created'
-          && request.resource.data.payload.keys().hasAll(['loanId', 'payment'])
-          && request.resource.data.payload.loanId is string
-          && request.resource.data.payload.payment is map
-          && request.resource.data.payload.payment.keys().hasAll(['amount'])
-          && request.resource.data.payload.payment.amount is number
-          && request.resource.data.payload.payment.amount > 0
+          && payload.get('loanId', null) is string
+          && payload.get('payment', null) is map
+          && payload.get('payment', {}).get('amount', null) is number
+          && payload.get('payment', {}).get('amount', 0) > 0
         ) ||
         (
           request.resource.data.type == 'expense.created'
-          && request.resource.data.payload.keys().hasAll(['title', 'amount'])
-          && validNonBlankString(request.resource.data.payload.title)
-          && request.resource.data.payload.amount is number
-          && request.resource.data.payload.amount > 0
+          && validNonBlankString(payload.get('title', ''))
+          && payload.get('amount', null) is number
+          && payload.get('amount', 0) > 0
         ) ||
         (
           request.resource.data.type == 'openingBalance.created'
-          && request.resource.data.payload.keys().hasAll(['date', 'amount'])
-          && request.resource.data.payload.date is string
-          && request.resource.data.payload.amount is number
-          && request.resource.data.payload.amount >= 0
+          && payload.get('date', null) is string
+          && payload.get('amount', null) is number
+          && payload.get('amount', -1) >= 0
         )
       );
     }
