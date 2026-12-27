@@ -43,10 +43,10 @@ beforeEach(async () => {
 function event(db, type = "payment.created", payload = {
   loanId: "loan-1",
   payment: { amount: 100 }
-}) {
+}, author = "qa-user") {
   return setDoc(doc(collection(db, "appEvents")), {
     type, recordId: "qa-record", payload,
-    createdBy: "qa-user", createdAt: serverTimestamp()
+    createdBy: author, createdAt: serverTimestamp()
   });
 }
 
@@ -59,7 +59,7 @@ test("unauthenticated clients cannot read or write app events", async () => {
 test("admin can read events and append an admin event", async () => {
   const db = testEnv.authenticatedContext("qa-admin").firestore();
   await assertSucceeds(getDocs(collection(db, "appEvents")));
-  await assertSucceeds(event(db, "settings.updated", { overdueDailyRate: 10 }));
+  await assertSucceeds(event(db, "settings.updated", { overdueDailyRate: 10 }, "qa-admin"));
 });
 
 test("regular signed-in user can append a valid collection event", async () => {
