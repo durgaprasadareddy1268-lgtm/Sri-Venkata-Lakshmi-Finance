@@ -17,7 +17,7 @@ service cloud.firestore {
     }
 
     function validNonBlankString(value) {
-      return value is string && value.matches('.*[^\\\\s].*');
+      return value is string && value.matches('.*[^\\s].*');
     }
 
     function validEventEnvelope() {
@@ -79,7 +79,7 @@ service cloud.firestore {
       // Every authenticated account is a User unless its own admins/{uid}
       // document explicitly grants the admin role.
       allow get, list: if signedIn();
-      allow create: if isAdmin() ? validAdminEvent() : validUserEvent();
+      allow create: if validUserEvent() || (isAdmin() && validAdminEvent());
       // Event history is append-only. Edits and deletions are represented by
       // new admin-only events, preserving an audit trail.
       allow update, delete: if false;
