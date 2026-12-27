@@ -523,6 +523,7 @@ onAuthStateChanged(auth, async (user) => {
     window.SVL_FIREBASE.isAdmin = false;
     delete document.body.dataset.svlRole;
     overlay.classList.remove("hidden");
+    window.dispatchEvent(new CustomEvent("svl:app-ready"));
     return;
   }
   window.SVL_FIREBASE.user = user;
@@ -541,6 +542,8 @@ onAuthStateChanged(auth, async (user) => {
     await initializeCloud(user, stateVersion);
     if (stateVersion !== authStateVersion || auth.currentUser?.uid !== user.uid) return;
     overlay.classList.add("hidden");
+    window.dispatchEvent(new CustomEvent("svl:cloud-ready"));
+    window.dispatchEvent(new CustomEvent("svl:app-ready"));
   } catch (error) {
     console.error("SVL Firebase initialization failed:", error);
     showFirebaseDiagnostics("STATUS: INITIALIZATION FAILED\\n" + String(error?.code || "no error code") + "\\n" + String(error?.message || error));
@@ -550,5 +553,6 @@ onAuthStateChanged(auth, async (user) => {
       errorBox.classList.remove("hidden");
     }
     overlay.classList.remove("hidden");
+    window.dispatchEvent(new CustomEvent("svl:app-ready"));
   }
 });
