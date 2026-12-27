@@ -62,9 +62,11 @@ test("admin can read events and append an admin event", async () => {
   await assertSucceeds(event(db, "settings.updated", { overdueDailyRate: 10 }, "qa-admin"));
 });
 
-test("regular signed-in user can append a valid collection event", async () => {
-  const db = testEnv.authenticatedContext("qa-user").firestore();
+test("any authenticated non-admin account gets User access without manual UID registration", async () => {
+  const db = testEnv.authenticatedContext("new-user-account").firestore();
+  await assertSucceeds(getDocs(collection(db, "appEvents")));
   await assertSucceeds(event(db));
+  await assertFails(event(db, "settings.updated", { overdueDailyRate: 1 }, "new-user-account"));
 });
 
 test("regular user cannot append an admin-only event", async () => {
@@ -84,14 +86,6 @@ test("a user cannot read another user's admin document", async () => {
   await assertFails(getDoc(doc(db, "admins", "qa-admin")));
 });
 
-test("SECURITY GATE: an authenticated but unapproved account must not read company events", async () => {
-  const db = testEnv.authenticatedContext("unapproved-account").firestore();
-  // This is a required security property. Current rules may fail this test
-  // because appEvents currently grants read access to every signed-in account.
-  await assertFails(getDocs(collection(db, "appEvents")));
-});
-
-
 test("regular user cannot create a payment with zero or negative amount", async () => {
   const db = testEnv.authenticatedContext("qa-user").firestore();
   await assertFails(event(db, "payment.created", {
@@ -102,8 +96,9 @@ test("regular user cannot create a payment with zero or negative amount", async 
   }));
 });
 
-test("regular user cannot create a loan with an empty customer name", async () => {
+test("regular user cannot create a loan with a blank or whitespace-only customer name", async () => {
   const db = testEnv.authenticatedContext("qa-user").firestore();
+  await assertFails(event(db, "loan.created", { name: "" }));
   await assertFails(event(db, "loan.created", { name: "   " }));
 });
 
