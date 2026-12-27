@@ -17,7 +17,7 @@ before(async () => {
   testEnv = await initializeTestEnvironment({
     projectId,
     firestore: {
-      rules: await readFile(new URL("../firestore.rules", import.meta.url), "utf8")
+      rules: await readFile(new URL("./firestore.rules", import.meta.url), "utf8")
     }
   });
 });
