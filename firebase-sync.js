@@ -541,6 +541,7 @@ onAuthStateChanged(auth, async (user) => {
     await initializeCloud(user, stateVersion);
     if (stateVersion !== authStateVersion || auth.currentUser?.uid !== user.uid) return;
     overlay.classList.add("hidden");
+    window.dispatchEvent(new CustomEvent("svl:cloud-ready"));
   } catch (error) {
     console.error("SVL Firebase initialization failed:", error);
     showFirebaseDiagnostics("STATUS: INITIALIZATION FAILED\\n" + String(error?.code || "no error code") + "\\n" + String(error?.message || error));
