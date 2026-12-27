@@ -90,3 +90,42 @@ test("SECURITY GATE: an authenticated but unapproved account must not read compa
   // because appEvents currently grants read access to every signed-in account.
   await assertFails(getDocs(collection(db, "appEvents")));
 });
+
+
+test("regular user cannot create a payment with zero or negative amount", async () => {
+  const db = testEnv.authenticatedContext("qa-user").firestore();
+  await assertFails(event(db, "payment.created", {
+    loanId: "loan-1", payment: { amount: 0 }
+  }));
+  await assertFails(event(db, "payment.created", {
+    loanId: "loan-1", payment: { amount: -1 }
+  }));
+});
+
+test("regular user cannot create a loan with an empty customer name", async () => {
+  const db = testEnv.authenticatedContext("qa-user").firestore();
+  await assertFails(event(db, "loan.created", { name: "   " }));
+});
+
+test("clients cannot spoof event author identity", async () => {
+  const db = testEnv.authenticatedContext("qa-user").firestore();
+  await assertFails(setDoc(doc(collection(db, "appEvents")), {
+    type: "payment.created",
+    recordId: "spoofed",
+    payload: { loanId: "loan-1", payment: { amount: 10 } },
+    createdBy: "qa-admin",
+    createdAt: serverTimestamp()
+  }));
+});
+
+test("clients cannot add unrecognized fields to event envelope", async () => {
+  const db = testEnv.authenticatedContext("qa-user").firestore();
+  await assertFails(setDoc(doc(collection(db, "appEvents")), {
+    type: "payment.created",
+    recordId: "extra-field",
+    payload: { loanId: "loan-1", payment: { amount: 10 } },
+    createdBy: "qa-user",
+    createdAt: serverTimestamp(),
+    isAdmin: true
+  }));
+});
