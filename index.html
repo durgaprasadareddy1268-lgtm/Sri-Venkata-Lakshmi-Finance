@@ -2822,19 +2822,21 @@ Total Due: ${formatINR(od.totalWithExtra)}
         }
       };
 
-      let svlSplashReady = false;
-      let svlSplashMinTimePassed = false;
+      let svlSplashDismissed = false;
       const svlSplashStartedAt = Date.now();
+      function dismissSvlSplash() {
+        if (svlSplashDismissed) return;
+        svlSplashDismissed = true;
+        const splash = document.getElementById('svl-splash');
+        if (splash) splash.classList.add('is-hidden');
+      }
       function hideSvlSplashWhenReady() {
-        svlSplashReady = true;
-        const wait = Math.max(0, 1400 - (Date.now() - svlSplashStartedAt));
-        window.setTimeout(() => {
-          svlSplashMinTimePassed = true;
-          const splash = document.getElementById('svl-splash');
-          if (svlSplashReady && splash) splash.classList.add('is-hidden');
-        }, wait);
+        const wait = Math.max(0, 1200 - (Date.now() - svlSplashStartedAt));
+        window.setTimeout(dismissSvlSplash, wait);
       }
       window.addEventListener('svl:app-ready', hideSvlSplashWhenReady, { once: true });
+      // Fail-safe: never leave the app covered if Firebase initialization is slow or an event is missed.
+      window.setTimeout(dismissSvlSplash, 4500);
 
       window.addEventListener('svl:cloud-ready', () => {
         if (window.SVL_CUSTOMER_HUB_OPENED) return;
