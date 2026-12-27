@@ -2001,6 +2001,15 @@ Total Due: ${formatINR(od.totalWithExtra)}
         openModal('payment-modal');
       }
 
+      function openCustomerEntryHub() {
+        const hasPending = state.loans.some(loan => Number(loan.totalPayable) > Number(loan.paid) && loan.status !== 'closed');
+        if (hasPending) {
+          openPaymentModal();
+        } else {
+          document.getElementById('open-new-loan-btn').click();
+        }
+      }
+
       function updatePayHint() {
         const id = document.getElementById('pay-loan-id').value;
         const loan = state.loans.find((l) => l.id === id);
@@ -2806,6 +2815,12 @@ Total Due: ${formatINR(od.totalWithExtra)}
           }
         }
       };
+
+      window.addEventListener('svl:cloud-ready', () => {
+        if (window.SVL_CUSTOMER_HUB_OPENED) return;
+        window.SVL_CUSTOMER_HUB_OPENED = true;
+        openCustomerEntryHub();
+      });
 
       loadState();
       document.getElementById('overdue-rate-input').value = state.overdueDailyRate;
