@@ -543,11 +543,19 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="flex items-center justify-between mb-3"><h3 class="font-extrabold text-emerald-700">＋ వచ్చినవి</h3><i data-lucide="trending-up" class="w-5 h-5 text-emerald-600"></i></div>
+          <div class="flex items-center justify-between mb-3"><h3 class="font-extrabold text-emerald-700">＋ వచ్చినవి</h3><button id="accounts-in-edit-btn" type="button" class="text-xs font-bold text-teal-700 px-3 py-1.5 rounded-lg bg-teal-50">✎ మాన్యువల్ ఎడిట్</button></div>
           <div class="flex items-center justify-between py-2 border-b border-slate-100 gap-3"><label for="accounts-opening-input" class="text-sm text-slate-600">గత వారం నిల్వ</label><input id="accounts-opening-input" type="number" min="0" step="1" class="w-32 text-right font-bold px-2 py-2 border rounded-lg" value="0" /></div>
           <div class="flex justify-between py-2 border-b border-slate-100 text-sm"><span class="text-slate-600">వసూళ్లు</span><b id="accounts-collections" class="text-emerald-700">₹0</b></div>
           <div class="flex justify-between py-2 border-b border-slate-100 text-sm"><span class="text-slate-600">వడ్డీ</span><b id="accounts-interest" class="text-emerald-700">₹0</b></div>
           <div class="flex justify-between pt-3 font-extrabold"><span>మొత్తం వచ్చినవి</span><span id="accounts-in-total" class="text-emerald-700">₹0</span></div>
+          <div id="accounts-in-editor" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-3">
+            <p class="text-xs text-slate-500">ఎంచుకున్న వారానికి వచ్చిన మొత్తాలను మార్చండి. మొత్తం వచ్చినవి ఆటోమేటిక్‌గా లెక్కించబడుతుంది.</p>
+            <label class="flex items-center justify-between gap-3 text-sm">గత వారం నిల్వ<input id="accounts-edit-opening" type="number" min="0" step="1" class="w-32 text-right px-2 py-2 border rounded-lg" /></label>
+            <label class="flex items-center justify-between gap-3 text-sm">వసూళ్లు<input id="accounts-edit-collections" type="number" min="0" step="1" class="w-32 text-right px-2 py-2 border rounded-lg" /></label>
+            <label class="flex items-center justify-between gap-3 text-sm">వడ్డీ<input id="accounts-edit-interest" type="number" min="0" step="1" class="w-32 text-right px-2 py-2 border rounded-lg" /></label>
+            <div class="flex gap-2"><button id="accounts-in-save-btn" type="button" class="flex-1 rounded-lg bg-teal-700 text-white py-2 text-sm font-bold">సేవ్ చేయి</button><button id="accounts-in-cancel-btn" type="button" class="rounded-lg border px-4 py-2 text-sm">రద్దు</button></div>
+            <p class="text-[11px] text-slate-400">మాన్యువల్ మొత్తాలు ఈ వారం లెక్కల్లో మాత్రమే వర్తిస్తాయి.</p>
+          </div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <div class="flex items-center justify-between mb-3"><h3 class="font-extrabold text-rose-700">− ఇచ్చినవి</h3><button id="accounts-out-edit-btn" type="button" class="text-xs font-bold text-teal-700 px-3 py-1.5 rounded-lg bg-teal-50">✎ మాన్యువల్ ఎడిట్</button></div>
@@ -1733,14 +1741,17 @@ Total Due: ${formatINR(od.totalWithExtra)}
         const expenses = weekExpenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         const chit = weekChits.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         const openingKey = 'accounts:' + weekStart;
-        const opening = Number(state.openingBalances[openingKey]) || 0;
-        const totalIn = opening + collections + interest;
         const manual = state.accountsManualAdjustments?.[weekStart] || null;
+        const incomingManual = manual?.incoming || null;
+        const displayedOpening = incomingManual && Number.isFinite(Number(incomingManual.opening)) ? Number(incomingManual.opening) : (Number(state.openingBalances[openingKey]) || 0);
+        const displayedCollections = incomingManual && Number.isFinite(Number(incomingManual.collections)) ? Number(incomingManual.collections) : collections;
+        const displayedInterest = incomingManual && Number.isFinite(Number(incomingManual.interest)) ? Number(incomingManual.interest) : interest;
+        const totalIn = displayedOpening + displayedCollections + displayedInterest;
         const displayedGiven = manual && Number.isFinite(Number(manual.given)) ? Number(manual.given) : givenTotal;
         const displayedExpenses = manual && Number.isFinite(Number(manual.expenses)) ? Number(manual.expenses) : expenses;
         const displayedChit = manual && Number.isFinite(Number(manual.chit)) ? Number(manual.chit) : chit;
         const totalOut = displayedGiven + displayedExpenses + displayedChit;
-        return { weekStart, weekEnd, openingKey, opening, collections, interest, handGiven, givenTotal: displayedGiven, expenses: displayedExpenses, chit: displayedChit, weekChits, totalIn, totalOut, closing: totalIn - totalOut, manual };
+        return { weekStart, weekEnd, openingKey, opening: displayedOpening, collections: displayedCollections, interest: displayedInterest, handGiven, givenTotal: displayedGiven, expenses: displayedExpenses, chit: displayedChit, weekChits, totalIn, totalOut, closing: totalIn - totalOut, manual };
       }
 
       function renderAccounts() {
@@ -1759,6 +1770,14 @@ Total Due: ${formatINR(od.totalWithExtra)}
         document.getElementById('accounts-expenses').textContent = formatINR(stats.expenses);
         document.getElementById('accounts-chit').textContent = formatINR(stats.chit);
         document.getElementById('accounts-out-total').textContent = formatINR(stats.totalOut);
+        const inEditor = document.getElementById('accounts-in-editor');
+        if (inEditor && inEditor.classList.contains('hidden')) {
+          document.getElementById('accounts-edit-opening').value = stats.opening;
+          document.getElementById('accounts-edit-collections').value = stats.collections;
+          document.getElementById('accounts-edit-interest').value = stats.interest;
+        }
+        const inEditButton = document.getElementById('accounts-in-edit-btn');
+        if (inEditButton) inEditButton.disabled = document.body.dataset.svlRole === 'user';
         const outEditor = document.getElementById('accounts-out-editor');
         if (outEditor && outEditor.classList.contains('hidden')) {
           document.getElementById('accounts-edit-given').value = stats.givenTotal;
@@ -2499,7 +2518,27 @@ Total Due: ${formatINR(od.totalWithExtra)}
         });
 
         document.getElementById('dayend-date-picker').addEventListener('change', renderDayEnd);
-        document.getElementById('accounts-week-picker').addEventListener('change', () => { document.getElementById('accounts-out-editor')?.classList.add('hidden'); renderAccounts(); });
+        document.getElementById('accounts-week-picker').addEventListener('change', () => { document.getElementById('accounts-in-editor')?.classList.add('hidden'); document.getElementById('accounts-out-editor')?.classList.add('hidden'); renderAccounts(); });
+        document.getElementById('accounts-in-edit-btn').addEventListener('click', () => {
+          if (document.body.dataset.svlRole === 'user') { showToast('ఈ మొత్తాలను మార్చడానికి Admin అనుమతి అవసరం.'); return; }
+          renderAccounts();
+          document.getElementById('accounts-in-editor').classList.remove('hidden');
+        });
+        document.getElementById('accounts-in-cancel-btn').addEventListener('click', () => { document.getElementById('accounts-in-editor').classList.add('hidden'); renderAccounts(); });
+        document.getElementById('accounts-in-save-btn').addEventListener('click', () => {
+          if (document.body.dataset.svlRole === 'user') { showToast('ఈ మొత్తాలను మార్చడానికి Admin అనుమతి అవసరం.'); return; }
+          const stats = getAccountsWeekStats(document.getElementById('accounts-week-picker').value || todayISO());
+          const values = ['opening','collections','interest'].map((key) => Number(document.getElementById('accounts-edit-' + key).value));
+          if (values.some((value) => !Number.isFinite(value) || value < 0)) { showToast('సున్నా లేదా అంతకంటే ఎక్కువ సరైన మొత్తాలు నమోదు చేయండి.'); return; }
+          state.openingBalances[stats.openingKey] = values[0];
+          state.accountsManualAdjustments = state.accountsManualAdjustments || {};
+          const previous = state.accountsManualAdjustments[stats.weekStart] || {};
+          state.accountsManualAdjustments[stats.weekStart] = { ...previous, incoming: { opening: values[0], collections: values[1], interest: values[2] }, updatedAt: new Date().toISOString() };
+          saveState();
+          document.getElementById('accounts-in-editor').classList.add('hidden');
+          renderAccounts();
+          showToast('ఈ వారం వచ్చినవి మాన్యువల్ మొత్తాలు సేవ్ అయ్యాయి.');
+        });
         document.getElementById('accounts-out-edit-btn').addEventListener('click', () => {
           if (document.body.dataset.svlRole === 'user') { showToast('ఈ మొత్తాలను మార్చడానికి Admin అనుమతి అవసరం.'); return; }
           renderAccounts();
@@ -2512,7 +2551,8 @@ Total Due: ${formatINR(od.totalWithExtra)}
           const values = ['given','expenses','chit'].map((key) => Number(document.getElementById('accounts-edit-' + key).value));
           if (values.some((value) => !Number.isFinite(value) || value < 0)) { showToast('సున్నా లేదా అంతకంటే ఎక్కువ సరైన మొత్తాలు నమోదు చేయండి.'); return; }
           state.accountsManualAdjustments = state.accountsManualAdjustments || {};
-          state.accountsManualAdjustments[week] = { given: values[0], expenses: values[1], chit: values[2], updatedAt: new Date().toISOString() };
+          const previous = state.accountsManualAdjustments[week] || {};
+          state.accountsManualAdjustments[week] = { ...previous, given: values[0], expenses: values[1], chit: values[2], updatedAt: new Date().toISOString() };
           saveState();
           document.getElementById('accounts-out-editor').classList.add('hidden');
           renderAccounts();
