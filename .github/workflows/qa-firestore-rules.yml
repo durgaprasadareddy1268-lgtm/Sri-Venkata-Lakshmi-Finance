@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - qa/test-environment-2026-12
+      - feature/accounts-manual-outgoing-2026-12
   pull_request:
     branches:
       - main
