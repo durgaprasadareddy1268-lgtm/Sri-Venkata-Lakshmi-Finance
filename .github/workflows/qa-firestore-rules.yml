@@ -22,6 +22,11 @@ jobs:
       - name: Install QA dependencies
         working-directory: qa
         run: npm install
+      - name: Report QA dependency audit
+        working-directory: qa
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, advisories:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable}))},null,2))"
       - name: Run Firestore rules tests in emulator
         working-directory: qa
         run: npx firebase emulators:exec --only firestore --project demo-svl-finance-qa --config firebase.json "npm run test:rules"
