@@ -550,11 +550,19 @@
           <div class="flex justify-between pt-3 font-extrabold"><span>మొత్తం వచ్చినవి</span><span id="accounts-in-total" class="text-emerald-700">₹0</span></div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="flex items-center justify-between mb-3"><h3 class="font-extrabold text-rose-700">− ఇచ్చినవి</h3><i data-lucide="wallet" class="w-5 h-5 text-rose-600"></i></div>
+          <div class="flex items-center justify-between mb-3"><h3 class="font-extrabold text-rose-700">− ఇచ్చినవి</h3><button id="accounts-out-edit-btn" type="button" class="text-xs font-bold text-teal-700 px-3 py-1.5 rounded-lg bg-teal-50">✎ మాన్యువల్ ఎడిట్</button></div>
           <div class="flex justify-between py-2 border-b border-slate-100 text-sm"><span class="text-slate-600">ఇచ్చిన మొత్తం (చేతికి + వడ్డీ)</span><b id="accounts-given" class="text-rose-700">₹0</b></div>
           <div class="flex justify-between py-2 border-b border-slate-100 text-sm"><span class="text-slate-600">ఖర్చులు</span><b id="accounts-expenses" class="text-rose-700">₹0</b></div>
           <div class="flex justify-between py-2 border-b border-slate-100 text-sm"><span class="text-slate-600">చిట్ కట్టుబడి</span><b id="accounts-chit" class="text-rose-700">₹0</b></div>
           <div class="flex justify-between pt-3 font-extrabold"><span>మొత్తం ఇచ్చినవి</span><span id="accounts-out-total" class="text-rose-700">₹0</span></div>
+          <div id="accounts-out-editor" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-3">
+            <p class="text-xs text-slate-500">ఎంచుకున్న వారానికి ఈ మూడు మొత్తాలను మార్చండి. మొత్తం ఇచ్చినవి ఆటోమేటిక్‌గా లెక్కించబడుతుంది.</p>
+            <label class="flex items-center justify-between gap-3 text-sm">ఇచ్చిన మొత్తం (చేతికి + వడ్డీ)<input id="accounts-edit-given" type="number" min="0" step="1" class="w-32 text-right px-2 py-2 border rounded-lg" /></label>
+            <label class="flex items-center justify-between gap-3 text-sm">ఖర్చులు<input id="accounts-edit-expenses" type="number" min="0" step="1" class="w-32 text-right px-2 py-2 border rounded-lg" /></label>
+            <label class="flex items-center justify-between gap-3 text-sm">చిట్ కట్టుబడి<input id="accounts-edit-chit" type="number" min="0" step="1" class="w-32 text-right px-2 py-2 border rounded-lg" /></label>
+            <div class="flex gap-2"><button id="accounts-out-save-btn" type="button" class="flex-1 rounded-lg bg-teal-700 text-white py-2 text-sm font-bold">సేవ్ చేయి</button><button id="accounts-out-cancel-btn" type="button" class="rounded-lg border px-4 py-2 text-sm">రద్దు</button></div>
+            <p class="text-[11px] text-slate-400">మాన్యువల్ మొత్తాలు ఈ వారం లెక్కల్లో మాత్రమే వర్తిస్తాయి.</p>
+          </div>
         </div>
       </div>
 
@@ -1160,6 +1168,7 @@
         loans: [],
         openingBalances: {},
         expenses: [],
+        accountsManualAdjustments: {},
         selectedLoanId: null,
         pendingConfirm: null
       };
@@ -1180,6 +1189,7 @@
               state.areas = Array.isArray(parsed.areas) ? parsed.areas : [];
               state.openingBalances = parsed.openingBalances && typeof parsed.openingBalances === 'object' ? parsed.openingBalances : {};
               state.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
+              state.accountsManualAdjustments = parsed.accountsManualAdjustments && typeof parsed.accountsManualAdjustments === 'object' ? parsed.accountsManualAdjustments : {};
               state.overdueDailyRate = typeof parsed.overdueDailyRate === 'number' ? parsed.overdueDailyRate : 10;
               state.lang = parsed.lang === 'te' ? 'te' : 'en';
               return true;
@@ -1203,7 +1213,7 @@
 
       function saveState() {
         try {
-          const payload = JSON.stringify({ lang: state.lang, overdueDailyRate: state.overdueDailyRate, areas: state.areas, loans: state.loans, openingBalances: state.openingBalances, expenses: state.expenses });
+          const payload = JSON.stringify({ lang: state.lang, overdueDailyRate: state.overdueDailyRate, areas: state.areas, loans: state.loans, openingBalances: state.openingBalances, expenses: state.expenses, accountsManualAdjustments: state.accountsManualAdjustments });
           localStorage.setItem(STORAGE_KEY, payload);
           lastSavedAt = Date.now();
           if (!applyingRemoteState && window.SVL_FIREBASE && window.SVL_FIREBASE.user) {
@@ -1725,8 +1735,12 @@ Total Due: ${formatINR(od.totalWithExtra)}
         const openingKey = 'accounts:' + weekStart;
         const opening = Number(state.openingBalances[openingKey]) || 0;
         const totalIn = opening + collections + interest;
-        const totalOut = givenTotal + expenses + chit;
-        return { weekStart, weekEnd, openingKey, opening, collections, interest, handGiven, givenTotal, expenses, chit, weekChits, totalIn, totalOut, closing: totalIn - totalOut };
+        const manual = state.accountsManualAdjustments?.[weekStart] || null;
+        const displayedGiven = manual && Number.isFinite(Number(manual.given)) ? Number(manual.given) : givenTotal;
+        const displayedExpenses = manual && Number.isFinite(Number(manual.expenses)) ? Number(manual.expenses) : expenses;
+        const displayedChit = manual && Number.isFinite(Number(manual.chit)) ? Number(manual.chit) : chit;
+        const totalOut = displayedGiven + displayedExpenses + displayedChit;
+        return { weekStart, weekEnd, openingKey, opening, collections, interest, handGiven, givenTotal: displayedGiven, expenses: displayedExpenses, chit: displayedChit, weekChits, totalIn, totalOut, closing: totalIn - totalOut, manual };
       }
 
       function renderAccounts() {
@@ -1745,6 +1759,14 @@ Total Due: ${formatINR(od.totalWithExtra)}
         document.getElementById('accounts-expenses').textContent = formatINR(stats.expenses);
         document.getElementById('accounts-chit').textContent = formatINR(stats.chit);
         document.getElementById('accounts-out-total').textContent = formatINR(stats.totalOut);
+        const outEditor = document.getElementById('accounts-out-editor');
+        if (outEditor && outEditor.classList.contains('hidden')) {
+          document.getElementById('accounts-edit-given').value = stats.givenTotal;
+          document.getElementById('accounts-edit-expenses').value = stats.expenses;
+          document.getElementById('accounts-edit-chit').value = stats.chit;
+        }
+        const outEditButton = document.getElementById('accounts-out-edit-btn');
+        if (outEditButton) outEditButton.disabled = document.body.dataset.svlRole === 'user';
         const balance = document.getElementById('accounts-final-balance');
         balance.classList.toggle('text-rose-200', stats.closing < 0);
         document.getElementById('accounts-chit-list').innerHTML = stats.weekChits.length
@@ -2477,7 +2499,25 @@ Total Due: ${formatINR(od.totalWithExtra)}
         });
 
         document.getElementById('dayend-date-picker').addEventListener('change', renderDayEnd);
-        document.getElementById('accounts-week-picker').addEventListener('change', renderAccounts);
+        document.getElementById('accounts-week-picker').addEventListener('change', () => { document.getElementById('accounts-out-editor')?.classList.add('hidden'); renderAccounts(); });
+        document.getElementById('accounts-out-edit-btn').addEventListener('click', () => {
+          if (document.body.dataset.svlRole === 'user') { showToast('ఈ మొత్తాలను మార్చడానికి Admin అనుమతి అవసరం.'); return; }
+          renderAccounts();
+          document.getElementById('accounts-out-editor').classList.remove('hidden');
+        });
+        document.getElementById('accounts-out-cancel-btn').addEventListener('click', () => { document.getElementById('accounts-out-editor').classList.add('hidden'); renderAccounts(); });
+        document.getElementById('accounts-out-save-btn').addEventListener('click', () => {
+          if (document.body.dataset.svlRole === 'user') { showToast('ఈ మొత్తాలను మార్చడానికి Admin అనుమతి అవసరం.'); return; }
+          const week = getAccountsWeekStats(document.getElementById('accounts-week-picker').value || todayISO()).weekStart;
+          const values = ['given','expenses','chit'].map((key) => Number(document.getElementById('accounts-edit-' + key).value));
+          if (values.some((value) => !Number.isFinite(value) || value < 0)) { showToast('సున్నా లేదా అంతకంటే ఎక్కువ సరైన మొత్తాలు నమోదు చేయండి.'); return; }
+          state.accountsManualAdjustments = state.accountsManualAdjustments || {};
+          state.accountsManualAdjustments[week] = { given: values[0], expenses: values[1], chit: values[2], updatedAt: new Date().toISOString() };
+          saveState();
+          document.getElementById('accounts-out-editor').classList.add('hidden');
+          renderAccounts();
+          showToast('ఈ వారం ఇచ్చినవి మాన్యువల్ మొత్తాలు సేవ్ అయ్యాయి.');
+        });
         document.getElementById('accounts-opening-input').addEventListener('change', (e) => {
           const stats = getAccountsWeekStats(document.getElementById('accounts-week-picker').value || todayISO());
           if (document.body.dataset.svlRole === 'user' && Object.prototype.hasOwnProperty.call(state.openingBalances, stats.openingKey)) {
@@ -2592,7 +2632,8 @@ Total Due: ${formatINR(od.totalWithExtra)}
             loans: state.loans,
             openingBalances: state.openingBalances,
             expenses: state.expenses,
-            areas: state.areas
+            areas: state.areas,
+            accountsManualAdjustments: state.accountsManualAdjustments
           }, null, 2);
         }
 
@@ -2616,6 +2657,7 @@ Total Due: ${formatINR(od.totalWithExtra)}
           state.areas = Array.isArray(parsed.areas) ? parsed.areas : [];
           state.openingBalances = parsed.openingBalances || {};
           state.expenses = parsed.expenses || [];
+          state.accountsManualAdjustments = parsed.accountsManualAdjustments && typeof parsed.accountsManualAdjustments === 'object' ? parsed.accountsManualAdjustments : {};
           state.overdueDailyRate = typeof parsed.overdueDailyRate === 'number' ? parsed.overdueDailyRate : 10;
           if (parsed.lang === 'te' || parsed.lang === 'en') state.lang = parsed.lang;
           document.getElementById('overdue-rate-input').value = state.overdueDailyRate;
@@ -2788,7 +2830,8 @@ Total Due: ${formatINR(od.totalWithExtra)}
           loans: state.loans,
           openingBalances: state.openingBalances,
           expenses: state.expenses,
-          areas: state.areas
+          areas: state.areas,
+          accountsManualAdjustments: state.accountsManualAdjustments
         })),
         hasSavedLocalData: () => hadSavedLocalData,
         applyRemoteState: (remote) => {
@@ -2800,13 +2843,15 @@ Total Due: ${formatINR(od.totalWithExtra)}
             state.openingBalances = remote.openingBalances && typeof remote.openingBalances === 'object' ? remote.openingBalances : {};
             state.expenses = Array.isArray(remote.expenses) ? remote.expenses : [];
             state.areas = Array.isArray(remote.areas) ? remote.areas : [];
+            state.accountsManualAdjustments = remote.accountsManualAdjustments && typeof remote.accountsManualAdjustments === 'object' ? remote.accountsManualAdjustments : {};
             localStorage.setItem(STORAGE_KEY, JSON.stringify({
               lang: state.lang,
               overdueDailyRate: state.overdueDailyRate,
               areas: state.areas,
               loans: state.loans,
               openingBalances: state.openingBalances,
-              expenses: state.expenses
+              expenses: state.expenses,
+              accountsManualAdjustments: state.accountsManualAdjustments
             }));
             document.getElementById('overdue-rate-input').value = state.overdueDailyRate;
             applyLanguage();
