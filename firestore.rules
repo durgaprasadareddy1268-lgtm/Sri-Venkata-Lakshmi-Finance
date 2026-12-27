@@ -17,7 +17,7 @@ service cloud.firestore {
     }
 
     function validNonBlankString(value) {
-      return value is string && value.matches('.*\\S.*');
+      return value is string && value.matches('.*[^\\\\s].*');
     }
 
     function validEventEnvelope() {
