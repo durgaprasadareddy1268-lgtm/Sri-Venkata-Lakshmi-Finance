@@ -12,12 +12,14 @@ service cloud.firestore {
 
     function isAdmin() {
       return signedIn()
-        && exists(adminPath())
-        && get(adminPath()).data.get('role', '') == 'admin';
+        ? (exists(adminPath())
+            ? get(adminPath()).data.get('role', '') == 'admin'
+            : false)
+        : false;
     }
 
     function validNonBlankString(value) {
-      return value is string && value.matches('.*[^\\x00-\\x20].*');
+      return value is string && value.matches('.*\\S.*');
     }
 
     function validEventEnvelope() {
