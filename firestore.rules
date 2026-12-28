@@ -12,8 +12,14 @@ service cloud.firestore {
 
     function isAdmin() {
       return signedIn()
-        && exists(adminPath())
-        && get(adminPath()).data.role == 'admin';
+        ? (exists(adminPath())
+            ? get(adminPath()).data.get('role', '') == 'admin'
+            : false)
+        : false;
+    }
+
+    function validNonBlankString(value) {
+      return value is string && value.matches('.*\\S.*');
     }
 
     function validEventEnvelope() {
@@ -39,31 +45,30 @@ service cloud.firestore {
     }
 
     function validUserEvent() {
+      let payload = request.resource.data.payload;
       return validEventEnvelope() && (
         (
           request.resource.data.type == 'loan.created'
-          && request.resource.data.payload.name is string
-          && request.resource.data.payload.name.size() > 0
+          && validNonBlankString(payload.get('name', ''))
         ) ||
         (
           request.resource.data.type == 'payment.created'
-          && request.resource.data.payload.loanId is string
-          && request.resource.data.payload.payment is map
-          && request.resource.data.payload.payment.amount is number
-          && request.resource.data.payload.payment.amount > 0
+          && payload.get('loanId', null) is string
+          && payload.get('payment', null) is map
+          && payload.get('payment', {}).get('amount', null) is number
+          && payload.get('payment', {}).get('amount', 0) > 0
         ) ||
         (
           request.resource.data.type == 'expense.created'
-          && request.resource.data.payload.title is string
-          && request.resource.data.payload.title.size() > 0
-          && request.resource.data.payload.amount is number
-          && request.resource.data.payload.amount > 0
+          && validNonBlankString(payload.get('title', ''))
+          && payload.get('amount', null) is number
+          && payload.get('amount', 0) > 0
         ) ||
         (
           request.resource.data.type == 'openingBalance.created'
-          && request.resource.data.payload.date is string
-          && request.resource.data.payload.amount is number
-          && request.resource.data.payload.amount >= 0
+          && payload.get('date', null) is string
+          && payload.get('amount', null) is number
+          && payload.get('amount', -1) >= 0
         )
       );
     }
@@ -74,8 +79,10 @@ service cloud.firestore {
     }
 
     match /appEvents/{eventId} {
+      // Every authenticated account is a User unless its own admins/{uid}
+      // document explicitly grants the admin role.
       allow get, list: if signedIn();
-      allow create: if isAdmin() ? validAdminEvent() : validUserEvent();
+      allow create: if validUserEvent() || (isAdmin() && validAdminEvent());
       // Event history is append-only. Edits and deletions are represented by
       // new admin-only events, preserving an audit trail.
       allow update, delete: if false;

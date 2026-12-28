@@ -24,7 +24,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const eventsRef = collection(db, "appEvents");
 const clone = (value) => JSON.parse(JSON.stringify(value ?? null));
-const emptyState = () => ({ lang: "en", overdueDailyRate: 10, areas: [], loans: [], openingBalances: {}, expenses: [] });
+const emptyState = () => ({ lang: "en", overdueDailyRate: 10, areas: [], loans: [], openingBalances: {}, expenses: [], accountsManualAdjustments: {} });
 let baseline = emptyState();
 let cloudReady = false;
 let syncQueue = Promise.resolve();
@@ -114,6 +114,7 @@ function applyEvent(state, event) {
   } else if (type === "settings.updated") {
     if (payload.overdueDailyRate !== undefined) state.overdueDailyRate = Number(payload.overdueDailyRate) || 0;
     if (Array.isArray(payload.areas)) state.areas = clone(payload.areas);
+    if (payload.accountsManualAdjustments && typeof payload.accountsManualAdjustments === "object") state.accountsManualAdjustments = clone(payload.accountsManualAdjustments);
   }
 }
 
@@ -175,7 +176,8 @@ async function seedLocalData(local) {
   }
   await appendEvent("settings.updated", "app", {
     overdueDailyRate: Number(local.overdueDailyRate) || 10,
-    areas: Array.isArray(local.areas) ? local.areas : []
+    areas: Array.isArray(local.areas) ? local.areas : [],
+    accountsManualAdjustments: local.accountsManualAdjustments && typeof local.accountsManualAdjustments === "object" ? clone(local.accountsManualAdjustments) : {}
   });
 }
 
@@ -252,9 +254,10 @@ function buildEvents(previous, current, isAdmin) {
 
   const rateChanged = Number(previous.overdueDailyRate) !== Number(current.overdueDailyRate);
   const areasChanged = !same(previous.areas || [], current.areas || []);
-  if (rateChanged || areasChanged) {
-    if (!isAdmin) throw new Error("Area names / Overdue Rate ను Admin మాత్రమే మార్చగలరు.");
-    output.push(["settings.updated", "app", { overdueDailyRate: Number(current.overdueDailyRate) || 0, areas: clone(current.areas || []) }]);
+  const accountsAdjustmentsChanged = !same(previous.accountsManualAdjustments || {}, current.accountsManualAdjustments || {});
+  if (rateChanged || areasChanged || accountsAdjustmentsChanged) {
+    if (!isAdmin) throw new Error("Area names / Overdue Rate / Weekly Accounts manual totals ను Admin మాత్రమే మార్చగలరు.");
+    output.push(["settings.updated", "app", { overdueDailyRate: Number(current.overdueDailyRate) || 0, areas: clone(current.areas || []), accountsManualAdjustments: clone(current.accountsManualAdjustments || {}) }]);
   }
   return output;
 }

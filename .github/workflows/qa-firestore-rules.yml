@@ -1,0 +1,33 @@
+name: QA - Firestore Rules
+on:
+  push:
+    branches:
+      - qa/test-environment-2026-12
+      - feature/accounts-manual-outgoing-2026-12
+  pull_request:
+    branches:
+      - main
+      - qa/test-environment-2026-12
+  workflow_dispatch:
+
+jobs:
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install QA dependencies
+        working-directory: qa
+        run: npm install
+      - name: Report QA dependency audit
+        working-directory: qa
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, advisories:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable}))},null,2))"
+      - name: Run Firestore rules tests in emulator
+        working-directory: qa
+        run: npx firebase emulators:exec --only firestore --project demo-svl-finance-qa --config firebase.json "npm run test:rules"
