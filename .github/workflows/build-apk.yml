@@ -37,6 +37,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Test Day-End cash calculation
+        run: node --test qa/day-end-cash.test.mjs
+
       - name: Prepare Capacitor Android project
         run: |
           mkdir -p www/icons
